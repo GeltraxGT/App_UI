@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 
 void main() {
@@ -58,10 +60,14 @@ class SchoolApp extends StatelessWidget {
           unselectedItemColor: AppColors.muted,
           type: BottomNavigationBarType.fixed,
           showUnselectedLabels: true,
-          selectedLabelStyle:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-          unselectedLabelStyle:
-              TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          selectedLabelStyle: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+          unselectedLabelStyle: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
           elevation: 8,
         ),
       ),
@@ -109,8 +115,7 @@ class _HomeShellState extends State<HomeShell> {
   void _selectTab(int index) => setState(() => _index = index);
 
   void _push(Widget page) {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   @override
@@ -129,15 +134,25 @@ class _HomeShellState extends State<HomeShell> {
         onTap: _selectTab,
         items: const [
           BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined), label: 'Home'),
+            icon: Icon(Icons.home_outlined),
+            label: 'Home',
+          ),
           BottomNavigationBarItem(
-              icon: Icon(Icons.menu_book_outlined), label: 'Academics'),
+            icon: Icon(Icons.menu_book_outlined),
+            label: 'Academics',
+          ),
           BottomNavigationBarItem(
-              icon: Icon(Icons.school_outlined), label: 'School'),
+            icon: Icon(Icons.school_outlined),
+            label: 'School',
+          ),
           BottomNavigationBarItem(
-              icon: Icon(Icons.chat_bubble_outline), label: 'Messages'),
+            icon: Icon(Icons.chat_bubble_outline),
+            label: 'Messages',
+          ),
           BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline), label: 'Profile'),
+            icon: Icon(Icons.person_outline),
+            label: 'Profile',
+          ),
         ],
       ),
     );
@@ -155,6 +170,53 @@ Widget iconTile(IconData icon, Color color, Color bg, {double size = 48}) {
     ),
     child: Icon(icon, color: color, size: 24),
   );
+}
+
+/// Liquid-glass surface: frosted blur, translucent tint and a light rim.
+class LiquidGlass extends StatelessWidget {
+  const LiquidGlass({
+    super.key,
+    required this.child,
+    this.radius = 20,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final Widget child;
+  final double radius;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: Container(
+          padding: padding,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white.withValues(alpha: 0.7),
+                Colors.white.withValues(alpha: 0.3),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 /// A white card row: leading widget, title + subtitle, chevron. Taps open
@@ -262,9 +324,7 @@ class FilterChips extends StatelessWidget {
             fontWeight: FontWeight.w600,
             color: isSelected ? Colors.white : AppColors.ink,
           ),
-          side: BorderSide(
-            color: isSelected ? AppColors.sage : AppColors.line,
-          ),
+          side: BorderSide(color: isSelected ? AppColors.sage : AppColors.line),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
@@ -295,46 +355,43 @@ class SimpleDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
             ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 15, color: AppColors.muted),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            style: const TextStyle(fontSize: 15, color: AppColors.muted),
+          ),
+          const SizedBox(height: 20),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.sageSoft,
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(height: 20),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppColors.sageSoft,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.info_outline, color: AppColors.sageDark),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.ink,
-                      ),
-                    ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.info_outline, color: AppColors.sageDark),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 14, color: AppColors.ink),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(height: 20),
-            ..._rows(),
+          ),
+          const SizedBox(height: 20),
+          ..._rows(),
         ],
       ),
     );
@@ -469,7 +526,6 @@ class SimpleDetailScreen extends StatelessWidget {
   }
 }
 
-
 /// Rounded hero image used at the top of several screens.
 Widget heroImage(
   String asset,
@@ -561,10 +617,15 @@ class HomeScreen extends StatelessWidget {
                   icon: const Icon(Icons.notifications_outlined),
                   color: AppColors.ink,
                 ),
-                const CircleAvatar(
-                  radius: 20,
-                  backgroundImage:
-                      AssetImage('assets/images/girl_portrait.webp'),
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => onPush(ProfileScreen(onPush: onPush)),
+                  child: const CircleAvatar(
+                    radius: 20,
+                    backgroundImage: AssetImage(
+                      'assets/images/girl_portrait.webp',
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -578,8 +639,7 @@ class HomeScreen extends StatelessWidget {
                     children: [
                       Text(
                         'Good Morning,',
-                        style:
-                            TextStyle(fontSize: 16, color: AppColors.muted),
+                        style: TextStyle(fontSize: 16, color: AppColors.muted),
                       ),
                       Text(
                         'Mrs. Singh',
@@ -592,8 +652,7 @@ class HomeScreen extends StatelessWidget {
                       SizedBox(height: 4),
                       Text(
                         "Riya's School Dashboard",
-                        style:
-                            TextStyle(fontSize: 14, color: AppColors.muted),
+                        style: TextStyle(fontSize: 14, color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -639,8 +698,9 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 24,
-                    backgroundImage:
-                        AssetImage('assets/images/girl_portrait.webp'),
+                    backgroundImage: AssetImage(
+                      'assets/images/girl_portrait.webp',
+                    ),
                   ),
                   SizedBox(width: 12),
                   Expanded(
@@ -702,10 +762,12 @@ class HomeScreen extends StatelessWidget {
                   color: AppColors.rose,
                   bg: AppColors.roseSoft,
                   label: 'Homework',
-                  onTap: () => onPush(const SimpleDetailScreen(
-                    title: 'Homework',
-                    subtitle: 'Assignments from teachers',
-                  )),
+                  onTap: () => onPush(
+                    const SimpleDetailScreen(
+                      title: 'Homework',
+                      subtitle: 'Assignments from teachers',
+                    ),
+                  ),
                 ),
                 _QuickAction(
                   icon: Icons.calendar_month_outlined,
@@ -864,10 +926,8 @@ class AcademicsScreen extends StatelessWidget {
               ),
               title: 'Grades & Results',
               subtitle: 'View test, exam and term results',
-              onTap: () => _open(
-                'Grades & Results',
-                'View test, exam and term results',
-              ),
+              onTap: () =>
+                  _open('Grades & Results', 'View test, exam and term results'),
             ),
             RowCard(
               leading: iconTile(
@@ -887,8 +947,7 @@ class AcademicsScreen extends StatelessWidget {
               ),
               title: 'Study Material',
               subtitle: 'Notes, resources and PDFs',
-              onTap: () =>
-                  _open('Study Material', 'Notes, resources and PDFs'),
+              onTap: () => _open('Study Material', 'Notes, resources and PDFs'),
             ),
             RowCard(
               leading: iconTile(
@@ -934,10 +993,34 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   // November 2026: the 1st is a Sunday, so the grid the reference shows
   // runs Mon 2 – Sun 8, 9 – 15, 16 – 22, 23 – 29, then 30.
   static const List<int> _days = [
-    2, 3, 4, 5, 6, 7, 8,
-    9, 10, 11, 12, 13, 14, 15,
-    16, 17, 18, 19, 20, 21, 22,
-    23, 24, 25, 26, 27, 28, 29,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
     30,
   ];
 
@@ -1173,8 +1256,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       SizedBox(height: 2),
                       Text(
                         'Days Present',
-                        style:
-                            TextStyle(fontSize: 13, color: AppColors.muted),
+                        style: TextStyle(fontSize: 13, color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -1323,8 +1405,7 @@ class FeesScreen extends StatelessWidget {
                       SizedBox(height: 2),
                       Text(
                         'Total Fee (Term 2)',
-                        style:
-                            TextStyle(fontSize: 13, color: AppColors.muted),
+                        style: TextStyle(fontSize: 13, color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -1458,13 +1539,72 @@ class _TimetableScreenState extends State<TimetableScreen> {
   static const List<String> _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
   int _selected = 2; // Wednesday, as in the reference.
 
-  static const List<({String start, String end, String subject, String room, IconData icon, Color color, Color bg})> _wednesday = [
-    (start: '08:00 AM', end: '08:40 AM', subject: 'Mathematics', room: 'Room 201', icon: Icons.calculate_outlined, color: AppColors.blue, bg: AppColors.blueSoft),
-    (start: '08:50 AM', end: '09:30 AM', subject: 'Science', room: 'Room 204', icon: Icons.science_outlined, color: AppColors.teal, bg: AppColors.tealSoft),
-    (start: '09:40 AM', end: '10:20 AM', subject: 'English', room: 'Room 202', icon: Icons.menu_book_outlined, color: AppColors.amber, bg: AppColors.amberSoft),
-    (start: '10:30 AM', end: '11:10 AM', subject: 'Social Science', room: 'Room 203', icon: Icons.public_outlined, color: AppColors.rose, bg: AppColors.roseSoft),
-    (start: '11:20 AM', end: '12:00 PM', subject: 'Hindi', room: 'Room 205', icon: Icons.translate_outlined, color: AppColors.violet, bg: AppColors.violetSoft),
-    (start: '12:00 PM', end: '12:40 PM', subject: 'Computer', room: 'Lab 1', icon: Icons.computer_outlined, color: AppColors.pink, bg: AppColors.pinkSoft),
+  static const List<
+    ({
+      String start,
+      String end,
+      String subject,
+      String room,
+      IconData icon,
+      Color color,
+      Color bg,
+    })
+  >
+  _wednesday = [
+    (
+      start: '08:00 AM',
+      end: '08:40 AM',
+      subject: 'Mathematics',
+      room: 'Room 201',
+      icon: Icons.calculate_outlined,
+      color: AppColors.blue,
+      bg: AppColors.blueSoft,
+    ),
+    (
+      start: '08:50 AM',
+      end: '09:30 AM',
+      subject: 'Science',
+      room: 'Room 204',
+      icon: Icons.science_outlined,
+      color: AppColors.teal,
+      bg: AppColors.tealSoft,
+    ),
+    (
+      start: '09:40 AM',
+      end: '10:20 AM',
+      subject: 'English',
+      room: 'Room 202',
+      icon: Icons.menu_book_outlined,
+      color: AppColors.amber,
+      bg: AppColors.amberSoft,
+    ),
+    (
+      start: '10:30 AM',
+      end: '11:10 AM',
+      subject: 'Social Science',
+      room: 'Room 203',
+      icon: Icons.public_outlined,
+      color: AppColors.rose,
+      bg: AppColors.roseSoft,
+    ),
+    (
+      start: '11:20 AM',
+      end: '12:00 PM',
+      subject: 'Hindi',
+      room: 'Room 205',
+      icon: Icons.translate_outlined,
+      color: AppColors.violet,
+      bg: AppColors.violetSoft,
+    ),
+    (
+      start: '12:00 PM',
+      end: '12:40 PM',
+      subject: 'Computer',
+      room: 'Lab 1',
+      icon: Icons.computer_outlined,
+      color: AppColors.pink,
+      bg: AppColors.pinkSoft,
+    ),
   ];
 
   @override
@@ -1605,11 +1745,54 @@ class AnnouncementsScreen extends StatefulWidget {
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   String _filter = 'All';
 
-  static const List<({String title, String body, String time, String group, IconData icon, Color color, Color bg})> _notices = [
-    (title: 'PTM Notice', body: 'PTM will be held on 30 Nov (Sun) from 9 AM to 1 PM.', time: '14h ago', group: 'Academics', icon: Icons.campaign_outlined, color: AppColors.amber, bg: AppColors.amberSoft),
-    (title: 'Annual Day', body: 'Annual Day celebration on 12 Dec. More details soon.', time: '1d ago', group: 'Events', icon: Icons.celebration_outlined, color: AppColors.blue, bg: AppColors.blueSoft),
-    (title: 'Winter Uniform', body: 'Winter uniform is mandatory from 1 Dec.', time: '2d ago', group: 'Circulars', icon: Icons.checkroom_outlined, color: AppColors.teal, bg: AppColors.tealSoft),
-    (title: 'Holiday Notice', body: 'School will remain closed on 26 Nov (Guru Nanak Jayanti).', time: '3d ago', group: 'Circulars', icon: Icons.beach_access_outlined, color: AppColors.rose, bg: AppColors.roseSoft),
+  static const List<
+    ({
+      String title,
+      String body,
+      String time,
+      String group,
+      IconData icon,
+      Color color,
+      Color bg,
+    })
+  >
+  _notices = [
+    (
+      title: 'PTM Notice',
+      body: 'PTM will be held on 30 Nov (Sun) from 9 AM to 1 PM.',
+      time: '14h ago',
+      group: 'Academics',
+      icon: Icons.campaign_outlined,
+      color: AppColors.amber,
+      bg: AppColors.amberSoft,
+    ),
+    (
+      title: 'Annual Day',
+      body: 'Annual Day celebration on 12 Dec. More details soon.',
+      time: '1d ago',
+      group: 'Events',
+      icon: Icons.celebration_outlined,
+      color: AppColors.blue,
+      bg: AppColors.blueSoft,
+    ),
+    (
+      title: 'Winter Uniform',
+      body: 'Winter uniform is mandatory from 1 Dec.',
+      time: '2d ago',
+      group: 'Circulars',
+      icon: Icons.checkroom_outlined,
+      color: AppColors.teal,
+      bg: AppColors.tealSoft,
+    ),
+    (
+      title: 'Holiday Notice',
+      body: 'School will remain closed on 26 Nov (Guru Nanak Jayanti).',
+      time: '3d ago',
+      group: 'Circulars',
+      icon: Icons.beach_access_outlined,
+      color: AppColors.rose,
+      bg: AppColors.roseSoft,
+    ),
   ];
 
   @override
@@ -1668,11 +1851,54 @@ class MessagesScreen extends StatefulWidget {
 class _MessagesScreenState extends State<MessagesScreen> {
   String _filter = 'All';
 
-  static const List<({String name, String preview, String time, String group, Color color, Color bg, bool unread})> _threads = [
-    (name: 'Maths Teacher', preview: 'Homework for Chapter 7 is…', time: '10:24 AM', group: 'Teachers', color: AppColors.pink, bg: AppColors.pinkSoft, unread: true),
-    (name: 'Class Teacher', preview: 'PTM schedule and details…', time: 'Yesterday', group: 'Teachers', color: AppColors.teal, bg: AppColors.tealSoft, unread: false),
-    (name: 'School Admin', preview: 'Winter uniform notice…', time: '22 Nov', group: 'School', color: AppColors.blue, bg: AppColors.blueSoft, unread: false),
-    (name: 'Science Teacher', preview: 'Lab activity on Friday…', time: '21 Nov', group: 'Teachers', color: AppColors.amber, bg: AppColors.amberSoft, unread: false),
+  static const List<
+    ({
+      String name,
+      String preview,
+      String time,
+      String group,
+      Color color,
+      Color bg,
+      bool unread,
+    })
+  >
+  _threads = [
+    (
+      name: 'Maths Teacher',
+      preview: 'Homework for Chapter 7 is…',
+      time: '10:24 AM',
+      group: 'Teachers',
+      color: AppColors.pink,
+      bg: AppColors.pinkSoft,
+      unread: true,
+    ),
+    (
+      name: 'Class Teacher',
+      preview: 'PTM schedule and details…',
+      time: 'Yesterday',
+      group: 'Teachers',
+      color: AppColors.teal,
+      bg: AppColors.tealSoft,
+      unread: false,
+    ),
+    (
+      name: 'School Admin',
+      preview: 'Winter uniform notice…',
+      time: '22 Nov',
+      group: 'School',
+      color: AppColors.blue,
+      bg: AppColors.blueSoft,
+      unread: false,
+    ),
+    (
+      name: 'Science Teacher',
+      preview: 'Lab activity on Friday…',
+      time: '21 Nov',
+      group: 'Teachers',
+      color: AppColors.amber,
+      bg: AppColors.amberSoft,
+      unread: false,
+    ),
   ];
 
   @override
@@ -1906,9 +2132,7 @@ class _ChatThreadScreenState extends State<ChatThreadScreen> {
                       maxWidth: MediaQuery.of(context).size.width * 0.75,
                     ),
                     decoration: BoxDecoration(
-                      color: message.mine
-                          ? AppColors.sageSoft
-                          : AppColors.card,
+                      color: message.mine ? AppColors.sageSoft : AppColors.card,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Text(
@@ -2005,8 +2229,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.blueSoft,
                   title: 'Transport',
                   subtitle: 'Bus routes & tracking',
-                  onTap: () =>
-                      _open('Transport', 'Bus routes & tracking'),
+                  onTap: () => _open('Transport', 'Bus routes & tracking'),
                 ),
                 _ServiceTile(
                   icon: Icons.local_library_outlined,
@@ -2022,8 +2245,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.roseSoft,
                   title: 'Health',
                   subtitle: 'Medical records & updates',
-                  onTap: () =>
-                      _open('Health', 'Medical records & updates'),
+                  onTap: () => _open('Health', 'Medical records & updates'),
                 ),
                 _ServiceTile(
                   icon: Icons.workspace_premium_outlined,
@@ -2031,8 +2253,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.violetSoft,
                   title: 'Certificates',
                   subtitle: 'TC, Bonafide, ID card',
-                  onTap: () =>
-                      _open('Certificates', 'TC, Bonafide, ID card'),
+                  onTap: () => _open('Certificates', 'TC, Bonafide, ID card'),
                 ),
                 _ServiceTile(
                   icon: Icons.event_note_outlined,
@@ -2040,8 +2261,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.amberSoft,
                   title: 'Leave Request',
                   subtitle: 'Apply for leave online',
-                  onTap: () =>
-                      _open('Leave Request', 'Apply for leave online'),
+                  onTap: () => _open('Leave Request', 'Apply for leave online'),
                 ),
                 _ServiceTile(
                   icon: Icons.image_outlined,
@@ -2049,8 +2269,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.blueSoft,
                   title: 'Gallery',
                   subtitle: 'School photos & albums',
-                  onTap: () =>
-                      _open('Gallery', 'School photos & albums'),
+                  onTap: () => _open('Gallery', 'School photos & albums'),
                 ),
                 _ServiceTile(
                   icon: Icons.feedback_outlined,
@@ -2058,8 +2277,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.tealSoft,
                   title: 'Feedback',
                   subtitle: 'Share your suggestions',
-                  onTap: () =>
-                      _open('Feedback', 'Share your suggestions'),
+                  onTap: () => _open('Feedback', 'Share your suggestions'),
                 ),
               ],
             ),
@@ -2190,8 +2408,9 @@ class ProfileScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 36,
-                    backgroundImage:
-                        AssetImage('assets/images/girl_portrait.webp'),
+                    backgroundImage: AssetImage(
+                      'assets/images/girl_portrait.webp',
+                    ),
                   ),
                   SizedBox(width: 16),
                   Expanded(
@@ -2265,8 +2484,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               title: 'App Settings',
               subtitle: 'Language, theme, privacy',
-              onTap: () =>
-                  _open('App Settings', 'Language, theme, privacy'),
+              onTap: () => _open('App Settings', 'Language, theme, privacy'),
             ),
             RowCard(
               leading: iconTile(
@@ -2355,16 +2573,14 @@ class TeacherData {
     (42, 'Myra Kapoor'),
   ];
 
-  static const List<({String name, String students, int total})>
-      myClasses = [
+  static const List<({String name, String students, int total})> myClasses = [
     (name: 'Class VIII-A', students: '42 Students', total: 42),
     (name: 'Class VIII-B', students: '40 Students', total: 40),
     (name: 'Class VII-A', students: '38 Students', total: 38),
     (name: 'Class VII-B', students: '37 Students', total: 37),
   ];
 
-  static const List<({String name, String students, int total})>
-      allClasses = [
+  static const List<({String name, String students, int total})> allClasses = [
     ...myClasses,
     (name: 'Class VI-A', students: '36 Students', total: 36),
     (name: 'Class VI-B', students: '35 Students', total: 35),
@@ -2410,8 +2626,11 @@ class TeacherData {
   }
 
   /// Attendance summary for Mon, Nov 24, per class.
-  static const Map<String, ({String percent, String present, String absent, String leave})>
-      attendanceByClass = {
+  static const Map<
+    String,
+    ({String percent, String present, String absent, String leave})
+  >
+  attendanceByClass = {
     'Class VIII-A': (percent: '96%', present: '40', absent: '1', leave: '1'),
     'Class VIII-B': (percent: '95%', present: '38', absent: '1', leave: '1'),
     'Class VII-A': (percent: '97%', present: '37', absent: '1', leave: '0'),
@@ -2526,21 +2745,15 @@ class TeacherData {
   /// Attendance summary for a class on a given day. The chip labels are
   /// 'Mon, Nov 24' style; history rows are 'Nov 24 (Mon)' style.
   static ({String percent, String present, String absent, String leave})
-      attendanceFor(String klass, String dateLabel) {
+  attendanceFor(String klass, String dateLabel) {
     if (klass == 'Class VIII-A' && dateLabel == 'Mon, Nov 24') {
-      return (
-        percent: '96%',
-        present: '40',
-        absent: '1',
-        leave: '1',
-      );
+      return (percent: '96%', present: '40', absent: '1', leave: '1');
     }
     final parts = dateLabel.split(', ');
     final historyLabel = parts.length == 2
         ? '${parts[1]} (${parts[0]})'
         : dateLabel;
-    final rows =
-        historyByClass[klass] ?? historyByClass['Class VIII-A']!;
+    final rows = historyByClass[klass] ?? historyByClass['Class VIII-A']!;
     final row = rows.firstWhere(
       (r) => r.$1 == historyLabel,
       orElse: () => rows.first,
@@ -2558,55 +2771,238 @@ class TeacherData {
 
   /// Full week timetable, Mon 24 – Sat 29, same 5 slots each day.
   static const List<
-      List<
-          ({
-            String time,
-            String subject,
-            String klass,
-            bool isBreak,
-            bool highlight,
-          })>> weekTimetable = [
+    List<
+      ({
+        String time,
+        String subject,
+        String klass,
+        bool isBreak,
+        bool highlight,
+      })
+    >
+  >
+  weekTimetable = [
     [
-      (time: '08:30 – 09:15', subject: 'Mathematics', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '09:15 – 10:00', subject: 'Mathematics', klass: 'VIII-B', isBreak: false, highlight: false),
-      (time: '10:00 – 10:20', subject: 'Break', klass: '', isBreak: true, highlight: false),
-      (time: '10:20 – 11:05', subject: 'Mathematics', klass: 'VII-A', isBreak: false, highlight: false),
-      (time: '11:05 – 11:50', subject: 'Class Meeting', klass: 'VIII-A', isBreak: false, highlight: true),
+      (
+        time: '08:30 – 09:15',
+        subject: 'Mathematics',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '09:15 – 10:00',
+        subject: 'Mathematics',
+        klass: 'VIII-B',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '10:00 – 10:20',
+        subject: 'Break',
+        klass: '',
+        isBreak: true,
+        highlight: false,
+      ),
+      (
+        time: '10:20 – 11:05',
+        subject: 'Mathematics',
+        klass: 'VII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '11:05 – 11:50',
+        subject: 'Class Meeting',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: true,
+      ),
     ],
     [
-      (time: '08:30 – 09:15', subject: 'Science', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '09:15 – 10:00', subject: 'English', klass: 'VIII-B', isBreak: false, highlight: false),
-      (time: '10:00 – 10:20', subject: 'Break', klass: '', isBreak: true, highlight: false),
-      (time: '10:20 – 11:05', subject: 'Science', klass: 'VII-A', isBreak: false, highlight: false),
-      (time: '11:05 – 11:50', subject: 'English', klass: 'VIII-A', isBreak: false, highlight: false),
+      (
+        time: '08:30 – 09:15',
+        subject: 'Science',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '09:15 – 10:00',
+        subject: 'English',
+        klass: 'VIII-B',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '10:00 – 10:20',
+        subject: 'Break',
+        klass: '',
+        isBreak: true,
+        highlight: false,
+      ),
+      (
+        time: '10:20 – 11:05',
+        subject: 'Science',
+        klass: 'VII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '11:05 – 11:50',
+        subject: 'English',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
     ],
     [
-      (time: '08:30 – 09:15', subject: 'English', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '09:15 – 10:00', subject: 'Mathematics', klass: 'VIII-B', isBreak: false, highlight: false),
-      (time: '10:00 – 10:20', subject: 'Break', klass: '', isBreak: true, highlight: false),
-      (time: '10:20 – 11:05', subject: 'Social Science', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '11:05 – 11:50', subject: 'Computer', klass: 'VIII-A', isBreak: false, highlight: false),
+      (
+        time: '08:30 – 09:15',
+        subject: 'English',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '09:15 – 10:00',
+        subject: 'Mathematics',
+        klass: 'VIII-B',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '10:00 – 10:20',
+        subject: 'Break',
+        klass: '',
+        isBreak: true,
+        highlight: false,
+      ),
+      (
+        time: '10:20 – 11:05',
+        subject: 'Social Science',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '11:05 – 11:50',
+        subject: 'Computer',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
     ],
     [
-      (time: '08:30 – 09:15', subject: 'Mathematics', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '09:15 – 10:00', subject: 'Science', klass: 'VIII-B', isBreak: false, highlight: false),
-      (time: '10:00 – 10:20', subject: 'Break', klass: '', isBreak: true, highlight: false),
-      (time: '10:20 – 11:05', subject: 'English', klass: 'VII-A', isBreak: false, highlight: false),
-      (time: '11:05 – 11:50', subject: 'Art & Craft', klass: 'VIII-B', isBreak: false, highlight: false),
+      (
+        time: '08:30 – 09:15',
+        subject: 'Mathematics',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '09:15 – 10:00',
+        subject: 'Science',
+        klass: 'VIII-B',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '10:00 – 10:20',
+        subject: 'Break',
+        klass: '',
+        isBreak: true,
+        highlight: false,
+      ),
+      (
+        time: '10:20 – 11:05',
+        subject: 'English',
+        klass: 'VII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '11:05 – 11:50',
+        subject: 'Art & Craft',
+        klass: 'VIII-B',
+        isBreak: false,
+        highlight: false,
+      ),
     ],
     [
-      (time: '08:30 – 09:15', subject: 'Social Science', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '09:15 – 10:00', subject: 'Mathematics', klass: 'VII-A', isBreak: false, highlight: false),
-      (time: '10:00 – 10:20', subject: 'Break', klass: '', isBreak: true, highlight: false),
-      (time: '10:20 – 11:05', subject: 'Science', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '11:05 – 11:50', subject: 'Physical Education', klass: 'VIII-A', isBreak: false, highlight: false),
+      (
+        time: '08:30 – 09:15',
+        subject: 'Social Science',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '09:15 – 10:00',
+        subject: 'Mathematics',
+        klass: 'VII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '10:00 – 10:20',
+        subject: 'Break',
+        klass: '',
+        isBreak: true,
+        highlight: false,
+      ),
+      (
+        time: '10:20 – 11:05',
+        subject: 'Science',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '11:05 – 11:50',
+        subject: 'Physical Education',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
     ],
     [
-      (time: '08:30 – 09:15', subject: 'Mathematics', klass: 'VIII-B', isBreak: false, highlight: false),
-      (time: '09:15 – 10:00', subject: 'English', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '10:00 – 10:20', subject: 'Break', klass: '', isBreak: true, highlight: false),
-      (time: '10:20 – 11:05', subject: 'Activity Period', klass: 'VIII-A', isBreak: false, highlight: false),
-      (time: '11:05 – 11:50', subject: 'Class Meeting', klass: 'VIII-A', isBreak: false, highlight: true),
+      (
+        time: '08:30 – 09:15',
+        subject: 'Mathematics',
+        klass: 'VIII-B',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '09:15 – 10:00',
+        subject: 'English',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '10:00 – 10:20',
+        subject: 'Break',
+        klass: '',
+        isBreak: true,
+        highlight: false,
+      ),
+      (
+        time: '10:20 – 11:05',
+        subject: 'Activity Period',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: false,
+      ),
+      (
+        time: '11:05 – 11:50',
+        subject: 'Class Meeting',
+        klass: 'VIII-A',
+        isBreak: false,
+        highlight: true,
+      ),
     ],
   ];
 
@@ -2649,15 +3045,13 @@ class RoleSelectScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void openTeacher() {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const TeacherShell()),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const TeacherShell()));
     }
 
     void openParent() {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const HomeShell()),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const HomeShell()));
     }
 
     return Scaffold(
@@ -2701,8 +3095,7 @@ class RoleSelectScreen extends StatelessWidget {
                       ),
                       Text(
                         'School ERP',
-                        style:
-                            TextStyle(fontSize: 12, color: AppColors.muted),
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -2726,8 +3119,7 @@ class RoleSelectScreen extends StatelessWidget {
               _RoleCard(
                 image: 'assets/images/teacher_portrait.jpg',
                 title: 'Teacher Portal',
-                subtitle:
-                    'Ms. Sharma • Class Teacher, VIII-A\nGreenwood Public School',
+                subtitle: 'Ms. Sharma • Class Teacher, VIII-A\nGreenwood Public School',
                 buttonLabel: 'Open Teacher Portal',
                 buttonColor: TeacherColors.brown,
                 onTap: openTeacher,
@@ -2736,8 +3128,7 @@ class RoleSelectScreen extends StatelessWidget {
               _RoleCard(
                 image: 'assets/images/girl_backpack.webp',
                 title: 'Parent',
-                subtitle:
-                    'Mrs. Singh • Riya Singh\nClass 8 • Section A',
+                subtitle: 'Mrs. Singh • Riya Singh\nClass 8 • Section A',
                 buttonLabel: 'Open Parent view',
                 buttonColor: AppColors.sageDark,
                 onTap: openParent,
@@ -2798,14 +3189,16 @@ class _RoleCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(20)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
                 child: Image.asset(
                   image,
-                  height: 120,
+                  height: 170,
                   width: double.infinity,
                   fit: BoxFit.cover,
-                  alignment: Alignment.topCenter,
+                  // Keep the top of the art so the teacher's face isn't cut off.
+                  alignment: const Alignment(0, -0.8),
                 ),
               ),
               Padding(
@@ -2864,8 +3257,7 @@ class _RoleCard extends StatelessWidget {
 }
 
 /// Teacher brown button, full width, as in the reference.
-Widget teacherButton(String label, VoidCallback onPressed,
-    {IconData? icon}) {
+Widget teacherButton(String label, VoidCallback onPressed, {IconData? icon}) {
   return SizedBox(
     width: double.infinity,
     child: ElevatedButton(
@@ -2874,18 +3266,13 @@ Widget teacherButton(String label, VoidCallback onPressed,
         backgroundColor: TeacherColors.brown,
         foregroundColor: Colors.white,
         padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         elevation: 0,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 18),
-            const SizedBox(width: 8),
-          ],
+          if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
           Text(
             label,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
@@ -2897,9 +3284,7 @@ Widget teacherButton(String label, VoidCallback onPressed,
 }
 
 void teacherSnack(BuildContext context, String message) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(message)),
-  );
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
 /// The teacher 5-tab shell: Home, Classes, Academics, Communication, More.
@@ -2916,8 +3301,7 @@ class _TeacherShellState extends State<TeacherShell> {
   void _selectTab(int index) => setState(() => _index = index);
 
   void _push(Widget page) {
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   @override
@@ -2939,22 +3323,33 @@ class _TeacherShellState extends State<TeacherShell> {
         unselectedItemColor: AppColors.muted,
         type: BottomNavigationBarType.fixed,
         showUnselectedLabels: true,
-        selectedLabelStyle:
-            const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-        unselectedLabelStyle:
-            const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+        selectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
         elevation: 8,
         items: const [
           BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined), label: 'Home'),
+            icon: Icon(Icons.home_outlined),
+            label: 'Home',
+          ),
           BottomNavigationBarItem(
-              icon: Icon(Icons.people_outline), label: 'Classes'),
+            icon: Icon(Icons.people_outline),
+            label: 'Classes',
+          ),
           BottomNavigationBarItem(
-              icon: Icon(Icons.menu_book_outlined), label: 'Academics'),
+            icon: Icon(Icons.menu_book_outlined),
+            label: 'Academics',
+          ),
           BottomNavigationBarItem(
-              icon: Icon(Icons.chat_bubble_outline), label: 'Communication'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.grid_view), label: 'More'),
+            icon: Icon(Icons.chat_bubble_outline),
+            label: 'Communication',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.grid_view), label: 'More'),
         ],
       ),
     );
@@ -2984,8 +3379,6 @@ class TeacherHomeScreen extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(Icons.menu, color: AppColors.ink),
-                const SizedBox(width: 12),
                 const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -3004,8 +3397,7 @@ class TeacherHomeScreen extends StatelessWidget {
                         'Greenwood Public School',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            TextStyle(fontSize: 12, color: AppColors.muted),
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -3019,7 +3411,8 @@ class TeacherHomeScreen extends StatelessWidget {
                 Stack(
                   children: [
                     IconButton(
-                      onPressed: () => onPush(const TeacherAnnouncementsScreen()),
+                      onPressed: () =>
+                          onPush(const TeacherAnnouncementsScreen()),
                       icon: const Icon(Icons.notifications_outlined),
                       color: AppColors.ink,
                     ),
@@ -3040,76 +3433,103 @@ class TeacherHomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Good Morning,',
-                        style:
-                            TextStyle(fontSize: 16, color: AppColors.muted),
+            // Teacher illustration is the full-width background; greeting and chip sit on top.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: SizedBox(
+                height: 340,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Portrait zoomed out and shifted right, so the greeting stays clear.
+                    Positioned(
+                      left: 0,
+                      top: -40,
+                      width: 480,
+                      height: 720,
+                      child: Image.asset(
+                        'assets/images/teacher_portrait.jpg',
+                        fit: BoxFit.fill,
                       ),
-                      Text(
-                        'Ms. Sharma',
-                        style: TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
+                    ),
+                    const Positioned(
+                      left: 16,
+                      top: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Good Morning,',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          Text(
+                            'Ms. Sharma',
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Positioned(
+                      left: 16,
+                      top: 124,
+                      child: _ClassTeacherChip(),
+                    ),
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 12,
+                      child: LiquidGlass(
+                        radius: 22,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 6,
+                        ),
+                        child: const Row(
+                          children: [
+                            _TeacherStat(
+                              icon: Icons.people_outline,
+                              color: AppColors.teal,
+                              bg: AppColors.tealSoft,
+                              value: '42',
+                              label: 'Students',
+                            ),
+                            _TeacherStat(
+                              icon: Icons.calendar_month_outlined,
+                              color: AppColors.amber,
+                              bg: AppColors.amberSoft,
+                              value: '3',
+                              label: 'Classes',
+                            ),
+                            _TeacherStat(
+                              icon: Icons.check_circle_outline,
+                              color: AppColors.blue,
+                              bg: AppColors.blueSoft,
+                              value: '7',
+                              label: 'Pending Tasks',
+                            ),
+                            _TeacherStat(
+                              icon: Icons.mail_outline,
+                              color: AppColors.rose,
+                              bg: AppColors.roseSoft,
+                              value: '2',
+                              label: 'Messages',
+                            ),
+                          ],
                         ),
                       ),
-                      SizedBox(height: 10),
-                      _ClassTeacherChip(),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Image.asset(
-                    'assets/images/teacher_portrait.jpg',
-                    width: 110,
-                    height: 140,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                  ),
-                ),
-              ],
+              ),
             ),
             const SizedBox(height: 20),
-            const Row(
-              children: [
-                _TeacherStat(
-                  icon: Icons.people_outline,
-                  color: AppColors.teal,
-                  bg: AppColors.tealSoft,
-                  value: '42',
-                  label: 'Students',
-                ),
-                _TeacherStat(
-                  icon: Icons.calendar_month_outlined,
-                  color: AppColors.amber,
-                  bg: AppColors.amberSoft,
-                  value: '3',
-                  label: 'Classes',
-                ),
-                _TeacherStat(
-                  icon: Icons.check_circle_outline,
-                  color: AppColors.blue,
-                  bg: AppColors.blueSoft,
-                  value: '7',
-                  label: 'Pending Tasks',
-                ),
-                _TeacherStat(
-                  icon: Icons.mail_outline,
-                  color: AppColors.rose,
-                  bg: AppColors.roseSoft,
-                  value: '2',
-                  label: 'Messages',
-                ),
-              ],
-            ),
             const SizedBox(height: 24),
             Row(
               children: [
@@ -3287,19 +3707,9 @@ class _ClassTeacherChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlass(
+      radius: 20,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -3383,9 +3793,7 @@ class _TeacherClassesScreenState extends State<TeacherClassesScreen> {
   String _filter = 'My Classes';
 
   List<({String name, String students, int total})> get _classes =>
-      _filter == 'All Classes'
-          ? TeacherData.allClasses
-          : TeacherData.myClasses;
+      _filter == 'All Classes' ? TeacherData.allClasses : TeacherData.myClasses;
 
   @override
   Widget build(BuildContext context) {
@@ -3484,8 +3892,7 @@ class TeacherClassDetailScreen extends StatefulWidget {
       _TeacherClassDetailScreenState();
 }
 
-class _TeacherClassDetailScreenState
-    extends State<TeacherClassDetailScreen> {
+class _TeacherClassDetailScreenState extends State<TeacherClassDetailScreen> {
   String _tab = 'Overview';
 
   @override
@@ -3574,8 +3981,8 @@ class _TeacherClassDetailScreenState
                 icon: Icons.check_circle_outline,
                 color: TeacherColors.green,
                 bg: TeacherColors.greenSoft,
-                value: TeacherData.attendanceByClass[widget.className]
-                        ?.percent ??
+                value:
+                    TeacherData.attendanceByClass[widget.className]?.percent ??
                     '—',
                 label: 'Avg. Attendance',
               ),
@@ -3636,36 +4043,33 @@ class _TeacherClassDetailScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ...roster.map(
-          (student) {
-            final colors = avatarColors[student.roll % avatarColors.length];
-            return RowCard(
-              leading: CircleAvatar(
-                radius: 24,
-                backgroundColor: colors.$2,
-                child: Text(
-                  student.name[0],
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: colors.$1,
-                  ),
+        ...roster.map((student) {
+          final colors = avatarColors[student.roll % avatarColors.length];
+          return RowCard(
+            leading: CircleAvatar(
+              radius: 24,
+              backgroundColor: colors.$2,
+              child: Text(
+                student.name[0],
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: colors.$1,
                 ),
               ),
-              title: student.name,
-              subtitle:
-                  'Roll No. ${student.roll} • ${student.attendance} attendance',
-              onTap: () {},
-            );
-          },
-        ),
+            ),
+            title: student.name,
+            subtitle:
+                'Roll No. ${student.roll} • ${student.attendance} attendance',
+            onTap: () {},
+          );
+        }),
       ],
     );
   }
 
   Widget _buildAttendance(BuildContext context) {
-    final summary =
-        TeacherData.attendanceFor(widget.className, 'Mon, Nov 24');
+    final summary = TeacherData.attendanceFor(widget.className, 'Mon, Nov 24');
     return Column(
       children: [
         _AttendanceSummaryCard(
@@ -3701,9 +4105,7 @@ class _TeacherClassDetailScreenState
         teacherButton(
           'Enter Marks',
           () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => const TeacherMarksScreen(),
-            ),
+            MaterialPageRoute<void>(builder: (_) => const TeacherMarksScreen()),
           ),
           icon: Icons.edit_outlined,
         ),
@@ -4040,11 +4442,7 @@ class _MarkRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            iconTile(
-              _markIcon(subject),
-              AppColors.blue,
-              AppColors.blueSoft,
-            ),
+            iconTile(_markIcon(subject), AppColors.blue, AppColors.blueSoft),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
@@ -4057,8 +4455,7 @@ class _MarkRow extends StatelessWidget {
               ),
             ),
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: TeacherColors.greenSoft,
                 borderRadius: BorderRadius.circular(16),
@@ -4101,8 +4498,7 @@ class TeacherTimetableScreen extends StatefulWidget {
   const TeacherTimetableScreen({super.key});
 
   @override
-  State<TeacherTimetableScreen> createState() =>
-      _TeacherTimetableScreenState();
+  State<TeacherTimetableScreen> createState() => _TeacherTimetableScreenState();
 }
 
 class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
@@ -4189,9 +4585,7 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: selected
-                                    ? Colors.white
-                                    : AppColors.ink,
+                                color: selected ? Colors.white : AppColors.ink,
                               ),
                             ),
                           ],
@@ -4239,13 +4633,13 @@ class _TeacherTimetableScreenState extends State<TeacherTimetableScreen> {
                         slot.highlight
                             ? TeacherColors.brown
                             : slot.isBreak
-                                ? AppColors.amber
-                                : AppColors.blue,
+                            ? AppColors.amber
+                            : AppColors.blue,
                         slot.highlight
                             ? TeacherColors.brownSoft
                             : slot.isBreak
-                                ? AppColors.amberSoft
-                                : AppColors.blueSoft,
+                            ? AppColors.amberSoft
+                            : AppColors.blueSoft,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -4360,7 +4754,8 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     final summary = TeacherData.attendanceFor(_className, _dateLabel);
-    final history = TeacherData.historyByClass[_className] ??
+    final history =
+        TeacherData.historyByClass[_className] ??
         TeacherData.historyByClass['Class VIII-A']!;
     return Scaffold(
       appBar: AppBar(title: const Text('Attendance')),
@@ -4418,9 +4813,8 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => TeacherAttendanceHistoryScreen(
-                        className: _className,
-                      ),
+                      builder: (_) =>
+                          TeacherAttendanceHistoryScreen(className: _className),
                     ),
                   ),
                   child: const Text(
@@ -4435,52 +4829,57 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            ...history.sublist(1, 5).map(
-              (row) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.card,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
+            ...history
+                .sublist(1, 5)
+                .map(
+                  (row) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          row.$1,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
                           ),
-                        ),
+                        ],
                       ),
-                      Text(
-                        row.$2,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: TeacherColors.green,
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              row.$1,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            row.$2,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: TeacherColors.green,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: AppColors.muted,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      const Icon(Icons.chevron_right, color: AppColors.muted),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
             const SizedBox(height: 16),
           ],
         ),
@@ -4539,8 +4938,7 @@ class TeacherHomeworkScreen extends StatefulWidget {
 class _TeacherHomeworkScreenState extends State<TeacherHomeworkScreen> {
   String _filter = 'Assigned';
 
-  final List<({String title, String subtitle, String dueLabel})>
-      _assigned = [
+  final List<({String title, String subtitle, String dueLabel})> _assigned = [
     (
       title: 'Chapter 5 – Exercises',
       subtitle: 'Class VIII-A • Mathematics',
@@ -4558,8 +4956,7 @@ class _TeacherHomeworkScreenState extends State<TeacherHomeworkScreen> {
     ),
   ];
 
-  final List<({String title, String subtitle, String dueLabel})>
-      _completed = [
+  final List<({String title, String subtitle, String dueLabel})> _completed = [
     (
       title: 'Chapter 4 – Exercises',
       subtitle: 'Class VIII-A • Mathematics',
@@ -4583,11 +4980,8 @@ class _TeacherHomeworkScreenState extends State<TeacherHomeworkScreen> {
     setState(() {
       _assigned.add((
         title: values[0],
-        subtitle: values[1].isEmpty
-            ? 'Class VIII-A • Mathematics'
-            : values[1],
-        dueLabel:
-            'Due: ${values[2].isEmpty ? 'Nov 28' : values[2]}',
+        subtitle: values[1].isEmpty ? 'Class VIII-A • Mathematics' : values[1],
+        dueLabel: 'Due: ${values[2].isEmpty ? 'Nov 28' : values[2]}',
       ));
     });
     teacherSnack(context, 'Homework assigned.');
@@ -4706,21 +5100,14 @@ class _TeacherHomeworkScreenState extends State<TeacherHomeworkScreen> {
                             ],
                           ),
                         ),
-                        const Icon(
-                          Icons.chevron_right,
-                          color: AppColors.muted,
-                        ),
+                        const Icon(Icons.chevron_right, color: AppColors.muted),
                       ],
                     ),
                   ),
                 ),
               ),
             const SizedBox(height: 8),
-            teacherButton(
-              'Assign Homework',
-              _assignHomework,
-              icon: Icons.add,
-            ),
+            teacherButton('Assign Homework', _assignHomework, icon: Icons.add),
             const SizedBox(height: 16),
           ],
         ),
@@ -4772,9 +5159,8 @@ class TeacherMarksScreen extends StatelessWidget {
               'Enter Marks',
               () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const TeacherEnterMarksScreen(
-                    className: 'Class VIII-A',
-                  ),
+                  builder: (_) =>
+                      const TeacherEnterMarksScreen(className: 'Class VIII-A'),
                 ),
               ),
               icon: Icons.edit_outlined,
@@ -4785,9 +5171,8 @@ class TeacherMarksScreen extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const TeacherReportScreen(
-                      className: 'Class VIII-A',
-                    ),
+                    builder: (_) =>
+                        const TeacherReportScreen(className: 'Class VIII-A'),
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
@@ -4836,33 +5221,74 @@ class TeacherMessagesScreen extends StatefulWidget {
 class _TeacherMessagesScreenState extends State<TeacherMessagesScreen> {
   String _filter = 'All';
 
-  final List<({String name, String preview, String time, String group, Color color, Color bg, int unread})> _threads = [
-    (name: 'Class VIII-A (42)', preview: 'Homework reminder for Chapter 5 …', time: '10:24 AM', group: 'Students', color: AppColors.amber, bg: AppColors.amberSoft, unread: 3),
-    (name: 'Riya Mehta', preview: 'Ma’am, can I submit the assignmen…', time: 'Yesterday', group: 'Students', color: AppColors.pink, bg: AppColors.pinkSoft, unread: 0),
-    (name: 'Parent – Aarav S.', preview: 'Thank you for the update.', time: 'Nov 22', group: 'Parents', color: AppColors.teal, bg: AppColors.tealSoft, unread: 0),
-    (name: 'Teaching Staff', preview: 'Staff meeting at 4 PM today.', time: 'Nov 22', group: 'Staff', color: AppColors.blue, bg: AppColors.blueSoft, unread: 0),
+  final List<
+    ({
+      String name,
+      String preview,
+      String time,
+      String group,
+      Color color,
+      Color bg,
+      int unread,
+    })
+  >
+  _threads = [
+    (
+      name: 'Class VIII-A (42)',
+      preview: 'Homework reminder for Chapter 5 …',
+      time: '10:24 AM',
+      group: 'Students',
+      color: AppColors.amber,
+      bg: AppColors.amberSoft,
+      unread: 3,
+    ),
+    (
+      name: 'Riya Mehta',
+      preview: 'Ma’am, can I submit the assignmen…',
+      time: 'Yesterday',
+      group: 'Students',
+      color: AppColors.pink,
+      bg: AppColors.pinkSoft,
+      unread: 0,
+    ),
+    (
+      name: 'Parent – Aarav S.',
+      preview: 'Thank you for the update.',
+      time: 'Nov 22',
+      group: 'Parents',
+      color: AppColors.teal,
+      bg: AppColors.tealSoft,
+      unread: 0,
+    ),
+    (
+      name: 'Teaching Staff',
+      preview: 'Staff meeting at 4 PM today.',
+      time: 'Nov 22',
+      group: 'Staff',
+      color: AppColors.blue,
+      bg: AppColors.blueSoft,
+      unread: 0,
+    ),
   ];
 
   Future<void> _compose() async {
-    final created = await Navigator.of(context).push<({String name, String preview})>(
-      MaterialPageRoute<({String name, String preview})>(
-        builder: (_) => const TeacherComposeMessageScreen(),
-      ),
-    );
+    final created = await Navigator.of(context)
+        .push<({String name, String preview})>(
+          MaterialPageRoute<({String name, String preview})>(
+            builder: (_) => const TeacherComposeMessageScreen(),
+          ),
+        );
     if (created == null || !mounted) return;
     setState(() {
-      _threads.insert(
-        0,
-        (
-          name: created.name,
-          preview: created.preview,
-          time: 'Now',
-          group: 'Students',
-          color: AppColors.pink,
-          bg: AppColors.pinkSoft,
-          unread: 0,
-        ),
-      );
+      _threads.insert(0, (
+        name: created.name,
+        preview: created.preview,
+        time: 'Now',
+        group: 'Students',
+        color: AppColors.pink,
+        bg: AppColors.pinkSoft,
+        unread: 0,
+      ));
     });
     teacherSnack(context, 'Message sent.');
   }
@@ -5036,10 +5462,41 @@ class _TeacherAnnouncementsScreenState
     extends State<TeacherAnnouncementsScreen> {
   String _filter = 'Published';
 
-  final List<({String title, String body, String time, IconData icon, Color color, Color bg})> _published = [
-    (title: 'Unit Test on Friday', body: 'For classes VIII-A and VIII-B', time: 'Nov 22, 10:30 AM', icon: Icons.campaign_outlined, color: AppColors.amber, bg: AppColors.amberSoft),
-    (title: 'Science Exhibition', body: 'Registrations open till 20 Dec', time: 'Nov 20, 02:15 PM', icon: Icons.calendar_month_outlined, color: AppColors.blue, bg: AppColors.blueSoft),
-    (title: 'PTM – 30 Nov', body: 'Parent Teacher Meeting for all classes', time: 'Nov 18, 09:00 AM', icon: Icons.people_outline, color: AppColors.teal, bg: AppColors.tealSoft),
+  final List<
+    ({
+      String title,
+      String body,
+      String time,
+      IconData icon,
+      Color color,
+      Color bg,
+    })
+  >
+  _published = [
+    (
+      title: 'Unit Test on Friday',
+      body: 'For classes VIII-A and VIII-B',
+      time: 'Nov 22, 10:30 AM',
+      icon: Icons.campaign_outlined,
+      color: AppColors.amber,
+      bg: AppColors.amberSoft,
+    ),
+    (
+      title: 'Science Exhibition',
+      body: 'Registrations open till 20 Dec',
+      time: 'Nov 20, 02:15 PM',
+      icon: Icons.calendar_month_outlined,
+      color: AppColors.blue,
+      bg: AppColors.blueSoft,
+    ),
+    (
+      title: 'PTM – 30 Nov',
+      body: 'Parent Teacher Meeting for all classes',
+      time: 'Nov 18, 09:00 AM',
+      icon: Icons.people_outline,
+      color: AppColors.teal,
+      bg: AppColors.tealSoft,
+    ),
   ];
 
   final List<({String title, String body, String saved})> _drafts = [
@@ -5056,25 +5513,23 @@ class _TeacherAnnouncementsScreenState
   ];
 
   Future<void> _newAnnouncement() async {
-    final created = await Navigator.of(context).push<({String title, String body})>(
-      MaterialPageRoute<({String title, String body})>(
-        builder: (_) => const TeacherNewAnnouncementScreen(),
-      ),
-    );
+    final created = await Navigator.of(context)
+        .push<({String title, String body})>(
+          MaterialPageRoute<({String title, String body})>(
+            builder: (_) => const TeacherNewAnnouncementScreen(),
+          ),
+        );
     if (created == null) return;
     if (!mounted) return;
     setState(() {
-      _published.insert(
-        0,
-        (
-          title: created.title,
-          body: created.body,
-          time: 'Now',
-          icon: Icons.campaign_outlined,
-          color: AppColors.amber,
-          bg: AppColors.amberSoft,
-        ),
-      );
+      _published.insert(0, (
+        title: created.title,
+        body: created.body,
+        time: 'Now',
+        icon: Icons.campaign_outlined,
+        color: AppColors.amber,
+        bg: AppColors.amberSoft,
+      ));
     });
     teacherSnack(context, 'Announcement published.');
   }
@@ -5083,17 +5538,14 @@ class _TeacherAnnouncementsScreenState
     final draft = _drafts[index];
     setState(() {
       _drafts.removeAt(index);
-      _published.insert(
-        0,
-        (
-          title: draft.title,
-          body: draft.body,
-          time: 'Now',
-          icon: Icons.campaign_outlined,
-          color: AppColors.amber,
-          bg: AppColors.amberSoft,
-        ),
-      );
+      _published.insert(0, (
+        title: draft.title,
+        body: draft.body,
+        time: 'Now',
+        icon: Icons.campaign_outlined,
+        color: AppColors.amber,
+        bg: AppColors.amberSoft,
+      ));
     });
     teacherSnack(context, 'Announcement published.');
   }
@@ -5132,77 +5584,77 @@ class _TeacherAnnouncementsScreenState
             const SizedBox(height: 20),
             if (_filter == 'Drafts')
               ..._drafts.asMap().entries.map(
-                    (entry) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.card,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                (entry) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
                         ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            iconTile(
-                              Icons.description_outlined,
-                              AppColors.amber,
-                              AppColors.amberSoft,
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    entry.value.title,
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.ink,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    entry.value.body,
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: AppColors.muted,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    entry.value.saved,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => _publishDraft(entry.key),
-                              child: const Text(
-                                'Publish',
-                                style: TextStyle(
-                                  fontSize: 13,
+                      ],
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        iconTile(
+                          Icons.description_outlined,
+                          AppColors.amber,
+                          AppColors.amberSoft,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                entry.value.title,
+                                style: const TextStyle(
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: TeacherColors.brown,
+                                  color: AppColors.ink,
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                entry.value.body,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                entry.value.saved,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
+                        TextButton(
+                          onPressed: () => _publishDraft(entry.key),
+                          child: const Text(
+                            'Publish',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: TeacherColors.brown,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  )
+                  ),
+                ),
+              )
             else
               ..._published.map(
                 (notice) => Padding(
@@ -5315,10 +5767,11 @@ class TeacherMoreScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               child: Image.asset(
                 'assets/images/teacher_portrait.jpg',
-                height: 140,
+                height: 300,
                 width: double.infinity,
                 fit: BoxFit.cover,
-                alignment: Alignment.topCenter,
+                // Portrait art: taller frame, anchored so the face and books are both in view.
+                alignment: const Alignment(0, -0.5),
               ),
             ),
             const SizedBox(height: 20),
@@ -5350,10 +5803,8 @@ class TeacherMoreScreen extends StatelessWidget {
               ),
               title: 'Leave & Requests',
               subtitle: 'Apply for leave, view requests',
-              onTap: () => _open(
-                'Leave & Requests',
-                'Apply for leave, view requests',
-              ),
+              onTap: () =>
+                  _open('Leave & Requests', 'Apply for leave, view requests'),
             ),
             RowCard(
               leading: iconTile(
@@ -5373,9 +5824,8 @@ class TeacherMoreScreen extends StatelessWidget {
               ),
               title: 'Reports',
               subtitle: 'Class & student reports',
-              onTap: () => onPush(
-                const TeacherReportScreen(className: 'Class VIII-A'),
-              ),
+              onTap: () =>
+                  onPush(const TeacherReportScreen(className: 'Class VIII-A')),
             ),
             RowCard(
               leading: iconTile(
@@ -5554,8 +6004,10 @@ class _TeacherMarkAttendanceScreenState
   @override
   void initState() {
     super.initState();
-    final summary =
-        TeacherData.attendanceFor(widget.className, widget.dateLabel);
+    final summary = TeacherData.attendanceFor(
+      widget.className,
+      widget.dateLabel,
+    );
     final absent = int.tryParse(summary.absent) ?? 0;
     final leave = int.tryParse(summary.leave) ?? 0;
     _status = {
@@ -5577,8 +6029,7 @@ class _TeacherMarkAttendanceScreenState
     }
   }
 
-  int _count(String status) =>
-      _status.values.where((s) => s == status).length;
+  int _count(String status) => _status.values.where((s) => s == status).length;
 
   @override
   Widget build(BuildContext context) {
@@ -5668,8 +6119,7 @@ class _TeacherMarkAttendanceScreenState
                         children: [
                           _StatusChip(
                             label: 'Present',
-                            selected:
-                                _status[student.roll] == 'Present',
+                            selected: _status[student.roll] == 'Present',
                             color: TeacherColors.green,
                             onTap: () => setState(
                               () => _status[student.roll] = 'Present',
@@ -5689,9 +6139,8 @@ class _TeacherMarkAttendanceScreenState
                             label: 'Leave',
                             selected: _status[student.roll] == 'Leave',
                             color: AppColors.amber,
-                            onTap: () => setState(
-                              () => _status[student.roll] = 'Leave',
-                            ),
+                            onTap: () =>
+                                setState(() => _status[student.roll] = 'Leave'),
                           ),
                         ],
                       ),
@@ -5700,17 +6149,13 @@ class _TeacherMarkAttendanceScreenState
                 ),
               ),
             ),
-            teacherButton(
-              'Save Attendance',
-              () {
-                teacherSnack(
-                  context,
-                  'Attendance saved — ${_count('Present')} present, ${_count('Absent')} absent, ${_count('Leave')} leave.',
-                );
-                Navigator.of(context).pop();
-              },
-              icon: Icons.check_circle_outline,
-            ),
+            teacherButton('Save Attendance', () {
+              teacherSnack(
+                context,
+                'Attendance saved — ${_count('Present')} present, ${_count('Absent')} absent, ${_count('Leave')} leave.',
+              );
+              Navigator.of(context).pop();
+            }, icon: Icons.check_circle_outline),
             const SizedBox(height: 16),
           ],
         ),
@@ -5760,16 +6205,14 @@ class _StatusChip extends StatelessWidget {
 /// Full 10-day attendance history for one class, from the
 /// Attendance screen's "View All" link.
 class TeacherAttendanceHistoryScreen extends StatelessWidget {
-  const TeacherAttendanceHistoryScreen({
-    super.key,
-    required this.className,
-  });
+  const TeacherAttendanceHistoryScreen({super.key, required this.className});
 
   final String className;
 
   @override
   Widget build(BuildContext context) {
-    final history = TeacherData.historyByClass[className] ??
+    final history =
+        TeacherData.historyByClass[className] ??
         TeacherData.historyByClass['Class VIII-A']!;
     return Scaffold(
       appBar: AppBar(title: const Text('Attendance History')),
@@ -6004,17 +6447,13 @@ class _TeacherEnterMarksScreenState extends State<TeacherEnterMarksScreen> {
                 ),
               ),
             ),
-            teacherButton(
-              'Save Marks',
-              () {
-                teacherSnack(
-                  context,
-                  'Marks saved for ${roster.length} students.',
-                );
-                Navigator.of(context).pop();
-              },
-              icon: Icons.check_circle_outline,
-            ),
+            teacherButton('Save Marks', () {
+              teacherSnack(
+                context,
+                'Marks saved for ${roster.length} students.',
+              );
+              Navigator.of(context).pop();
+            }, icon: Icons.check_circle_outline),
             const SizedBox(height: 16),
           ],
         ),
@@ -6035,8 +6474,8 @@ class TeacherReportScreen extends StatelessWidget {
     final marks = TeacherMarksScreen.marks;
     int valueOf((String, String) mark) =>
         int.parse(mark.$2.replaceAll('%', ''));
-    final average =
-        (marks.map(valueOf).reduce((a, b) => a + b) / marks.length).round();
+    final average = (marks.map(valueOf).reduce((a, b) => a + b) / marks.length)
+        .round();
     final highest = marks.reduce((a, b) => valueOf(a) >= valueOf(b) ? a : b);
     final lowest = marks.reduce((a, b) => valueOf(a) <= valueOf(b) ? a : b);
     return Scaffold(
@@ -6225,10 +6664,7 @@ class _ReportBarRow extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: FractionallySizedBox(
                     widthFactor: fraction,
-                    child: Container(
-                      height: 8,
-                      color: TeacherColors.green,
-                    ),
+                    child: Container(height: 8, color: TeacherColors.green),
                   ),
                 ),
               ),
@@ -6279,11 +6715,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen> {
       subject: 'Science • VIII-B',
       status: 'Planned',
     ),
-    (
-      title: 'Letter Writing',
-      subject: 'English • VIII-A',
-      status: 'Planned',
-    ),
+    (title: 'Letter Writing', subject: 'English • VIII-A', status: 'Planned'),
   ];
 
   Future<void> _addPlan() async {
@@ -6360,9 +6792,7 @@ class _TeacherLessonPlansScreenState extends State<TeacherLessonPlansScreen> {
               child: Row(
                 children: [
                   iconTile(
-                    TeacherData.subjectIcon(
-                      plan.subject.split(' • ').first,
-                    ),
+                    TeacherData.subjectIcon(plan.subject.split(' • ').first),
                     AppColors.blue,
                     AppColors.blueSoft,
                   ),
@@ -6452,12 +6882,7 @@ class TeacherStudyMaterialScreen extends StatelessWidget {
         ('Lab safety notes (PDF)', '1.2 MB • Nov 18'),
       ],
     ),
-    (
-      'English',
-      [
-        ('Grammar worksheet (PDF)', '0.6 MB • Nov 21'),
-      ],
-    ),
+    ('English', [('Grammar worksheet (PDF)', '0.6 MB • Nov 21')]),
   ];
 
   @override
@@ -6630,22 +7055,17 @@ class _TeacherComposeMessageScreenState
               maxLines: 5,
             ),
             const SizedBox(height: 16),
-            teacherButton(
-              'Send',
-              () {
-                final message = _messageController.text.trim();
-                if (message.isEmpty) {
-                  teacherSnack(context, 'Write a message first.');
-                  return;
-                }
-                final to = _toController.text.trim();
-                Navigator.of(context).pop((
-                  name: to.isEmpty ? 'Riya Mehta' : to,
-                  preview: message,
-                ));
-              },
-              icon: Icons.send_outlined,
-            ),
+            teacherButton('Send', () {
+              final message = _messageController.text.trim();
+              if (message.isEmpty) {
+                teacherSnack(context, 'Write a message first.');
+                return;
+              }
+              final to = _toController.text.trim();
+              Navigator.of(
+                context,
+              ).pop((name: to.isEmpty ? 'Riya Mehta' : to, preview: message));
+            }, icon: Icons.send_outlined),
             const SizedBox(height: 16),
           ],
         ),
@@ -6703,24 +7123,18 @@ class _TeacherNewAnnouncementScreenState
               maxLines: 4,
             ),
             const SizedBox(height: 16),
-            teacherButton(
-              'Publish',
-              () {
-                final title = _titleController.text.trim();
-                if (title.isEmpty) {
-                  teacherSnack(context, 'Add a title first.');
-                  return;
-                }
-                final body = _bodyController.text.trim();
-                Navigator.of(context).pop((
-                  title: title,
-                  body: body.isEmpty
-                      ? 'Announcement for all classes'
-                      : body,
-                ));
-              },
-              icon: Icons.campaign_outlined,
-            ),
+            teacherButton('Publish', () {
+              final title = _titleController.text.trim();
+              if (title.isEmpty) {
+                teacherSnack(context, 'Add a title first.');
+                return;
+              }
+              final body = _bodyController.text.trim();
+              Navigator.of(context).pop((
+                title: title,
+                body: body.isEmpty ? 'Announcement for all classes' : body,
+              ));
+            }, icon: Icons.campaign_outlined),
             const SizedBox(height: 16),
           ],
         ),
