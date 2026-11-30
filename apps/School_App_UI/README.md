@@ -46,7 +46,44 @@ books and trees, same style as the parent illustrations).
 Verified: `flutter analyze` 0 issues, `flutter test` 24/24 green
 (11 parent + 11 teacher + 2 goldens at 390×844: role selector and
 teacher home), `flutter build web` succeeds. Live look on a real phone
-is still unverified. Action buttons that have no backend in a UI sample
-(Manage Classes, Mark Attendance, Assign Homework, Enter Marks,
-Generate Report, New Announcement, compose) show a short "not part of
-this UI sample" note instead of doing nothing.
+is still unverified.
+
+## Teacher Portal — complete with mock data (2026-11-30)
+
+Every teacher screen now has full mock data and working actions — no
+"not part of this UI sample" placeholders left on the teacher side.
+Shared data lives in `TeacherData` at the top of `lib/main.dart` so
+screens never drift: a 42-student Class VIII-A roster (Riya Mehta is
+roll 12, Aarav Sharma roll 4), 8 classes, per-class attendance, a
+10-day history per class, and the full Mon–Sat timetable.
+
+- **Classes:** My Classes (4) / All Classes (8: VI-A/B, IX-A/B added);
+  Manage Classes lists the classes and Add Class really adds one.
+- **Class detail:** Students tab lists the full roster with roll
+  numbers and attendance; Overview and Attendance use the class's
+  own numbers.
+- **Timetable:** all six days have schedules, with an icon per subject.
+- **Attendance:** class and date chips open pickers and update the
+  summary; Mark Attendance opens the roster with Present / Absent /
+  Leave toggles per student and Save; history View All shows 10 days.
+- **Homework:** Completed tab lists submitted work; Assign Homework
+  opens a form and adds the item.
+- **Marks:** Enter Marks opens the roster with steppers per student
+  and a live class average; Generate Report opens a class report
+  (overall average 83%, highest/lowest subjects, subject bars, grade
+  distribution, topper).
+- **Messages:** compose opens a form and the new thread appears at
+  the top of the list.
+- **Announcements:** Drafts lists two drafts with Publish buttons;
+  New Announcement opens a form and publishes to the list.
+- **Lesson Plans:** weekly plans with Completed / In progress /
+  Planned pills, plus Add.
+- **Study Material:** files grouped by subject; tapping one opens
+  its detail page.
+- **More:** Reports opens the class report; Lesson Plans and Study
+  Material open their screens; Leave & Requests and Calendar show
+  mock rows.
+
+Verified: `flutter analyze` 0 issues, `flutter test` 39/39 green
+(11 parent + 26 teacher + 2 goldens), `flutter build web` succeeds.
+Live look on a real phone is still unverified. Not pushed to GitHub.

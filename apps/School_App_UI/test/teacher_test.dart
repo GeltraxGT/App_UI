@@ -106,10 +106,11 @@ void main() {
     expect(find.text('Break'), findsOneWidget);
     expect(find.text('Class Meeting'), findsOneWidget);
 
-    // Other days have no timetable in this sample.
+    // Tuesday has its own timetable now.
     await tester.tap(find.text('Tue'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No timetable listed for Tue'), findsOneWidget);
+    expect(find.text('Science'), findsWidgets);
+    expect(find.text('English'), findsWidgets);
   });
 
   testWidgets('Attendance shows 96% and the history', (tester) async {
@@ -205,7 +206,8 @@ void main() {
 
     await tester.tap(find.text('Drafts'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('No draft announcements'), findsOneWidget);
+    expect(find.text('PTM Reminder'), findsOneWidget);
+    expect(find.text('Winter Uniform Notice'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -263,5 +265,236 @@ void main() {
     await tester.tap(find.text('Open Parent view'));
     await tester.pumpAndSettle();
     expect(find.text('Mrs. Singh'), findsOneWidget);
+  });
+
+  testWidgets('Class detail Students tab lists all 42 students',
+      (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Classes').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Class VIII-A'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Students'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+    expect(find.text('Riya Mehta'), findsOneWidget);
+    expect(find.text('Myra Kapoor'), findsOneWidget);
+    expect(find.textContaining('Roll No. 42'), findsOneWidget);
+    expect(find.textContaining('Roll No. 12'), findsOneWidget);
+  });
+
+  testWidgets('All Classes lists eight classes', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Classes').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All Classes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Class VI-A'), findsOneWidget);
+    expect(find.text('Class VI-B'), findsOneWidget);
+    expect(find.text('Class IX-A'), findsOneWidget);
+    expect(find.text('Class IX-B'), findsOneWidget);
+  });
+
+  testWidgets('Mark Attendance opens the roster and saves', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Attendance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark Attendance'));
+    await tester.pumpAndSettle();
+    expect(find.text('Class VIII-A • Mon, Nov 24'), findsOneWidget);
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+    expect(find.text('Myra Kapoor'), findsOneWidget);
+    expect(find.text('Save Attendance'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Save Attendance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Attendance'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Attendance saved'), findsOneWidget);
+  });
+
+  testWidgets('Attendance class chip switches the class', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Attendance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Class VIII-A'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Class VIII-B'));
+    await tester.pumpAndSettle();
+    expect(find.text('95%'), findsWidgets);
+    expect(find.text('38'), findsOneWidget);
+  });
+
+  testWidgets('Attendance history View All lists ten days', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Attendance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('View All >'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Last 10 school days'), findsOneWidget);
+    expect(find.text('Nov 10 (Mon)'), findsOneWidget);
+    expect(find.text('Nov 14 (Fri)'), findsOneWidget);
+  });
+
+  testWidgets('Homework Completed tab lists submitted work', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Homework'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Completed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chapter 4 – Exercises'), findsOneWidget);
+    expect(find.text('Worksheet – Fractions'), findsOneWidget);
+    expect(find.text('Submitted Nov 20'), findsOneWidget);
+  });
+
+  testWidgets('Assign Homework adds a new item', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Homework'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Assign Homework'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Assign Homework'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).first,
+      'Chapter 6 – Reading',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chapter 6 – Reading'), findsOneWidget);
+  });
+
+  testWidgets('Enter Marks shows the roster and saves', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Marks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Enter Marks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unit Test 1 • Mathematics'), findsOneWidget);
+    expect(find.textContaining('Class average: 82%'), findsOneWidget);
+    expect(find.text('Save Marks'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Save Marks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Marks'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Marks saved'), findsOneWidget);
+  });
+
+  testWidgets('Generate Report shows the class report', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Marks'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Generate Report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Class Report'), findsOneWidget);
+    expect(find.text('Overall Average'), findsOneWidget);
+    expect(find.text('83%'), findsOneWidget);
+    expect(find.text('Grade distribution'), findsOneWidget);
+    expect(find.textContaining('Tanvi Reddy'), findsOneWidget);
+  });
+
+  testWidgets('Lesson Plans lists weekly plans', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Lesson Plans'));
+    await tester.pumpAndSettle();
+    expect(find.text('Week 1 • Nov 24 – 28'), findsOneWidget);
+    expect(find.text('Algebra – Linear Equations'), findsOneWidget);
+    expect(find.text('Light – Reflection'), findsOneWidget);
+    expect(find.text('Week 2 • Dec 1 – 5'), findsOneWidget);
+    expect(find.text('Add Lesson Plan'), findsOneWidget);
+  });
+
+  testWidgets('Study Material lists files by subject', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Study Material'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text('Algebra notes (PDF)'), findsOneWidget);
+    expect(find.text('Light chapter slides (PPT)'), findsOneWidget);
+    expect(find.text('Grammar worksheet (PDF)'), findsOneWidget);
+  });
+
+  testWidgets('Manage Classes adds a class', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Classes').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Manage Classes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage Classes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Class'), findsOneWidget);
+    await tester.tap(find.text('Add Class'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Class VI-C');
+    await tester.enterText(find.byType(TextField).at(1), '35');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Class VI-C'), findsOneWidget);
+    expect(find.text('35 Students'), findsOneWidget);
+  });
+
+  testWidgets('Compose sends a new message', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Communication'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Diya Verma');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'Hello, can we talk?',
+    );
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('Diya Verma'), findsOneWidget);
+    expect(find.text('Hello, can we talk?'), findsOneWidget);
+  });
+
+  testWidgets('New Announcement publishes to the list', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('New Announcement'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New Announcement'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Sports Day');
+    await tester.enterText(
+      find.byType(TextField).at(1),
+      'Sports Day is on 5 Dec.',
+    );
+    await tester.tap(find.text('Publish'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sports Day'), findsOneWidget);
+  });
+
+  testWidgets('Draft announcements can be published', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Drafts'));
+    await tester.pumpAndSettle();
+    expect(find.text('PTM Reminder'), findsOneWidget);
+    await tester.tap(find.text('Publish').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Published'));
+    await tester.pumpAndSettle();
+    expect(find.text('PTM Reminder'), findsOneWidget);
   });
 }
