@@ -284,11 +284,9 @@ class SimpleDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        children: [
             Text(
               title,
               style: const TextStyle(
@@ -327,15 +325,139 @@ class SimpleDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
-          ],
-        ),
+            const SizedBox(height: 20),
+            ..._rows(),
+        ],
       ),
     );
+  }
+
+  // Mock list rows so each screen shows what real data would look like.
+  // ponytail: static mock map, swap for real data when the API exists.
+  static const Map<String, List<List<String>>> _mockData = {
+    'Homework': [
+      ['Maths — Chapter 7 exercises', 'Due 2 Dec'],
+      ['English — Essay on "My Hero"', 'Due 3 Dec'],
+      ['Science — Lab report: Light', 'Submitted'],
+    ],
+    'Study Material': [
+      ['Maths — Algebra notes (PDF)', '2.1 MB'],
+      ['Science — Light chapter slides', '4.8 MB'],
+      ['Hindi — Vyakaran worksheet', '0.6 MB'],
+    ],
+    'Syllabus': [
+      ['Maths — Algebra, Geometry', 'Term 2'],
+      ['Science — Light, Electricity', 'Term 2'],
+      ['English — Grammar, Literature', 'Term 2'],
+    ],
+    'Progress Report': [
+      ['Term 1 — Overall', '86%'],
+      ['Term 1 — Class rank', '4 of 42'],
+      ['Attendance this term', '94%'],
+    ],
+    'Events': [
+      ['Annual Sports Day', '5 Dec, 9 AM'],
+      ['Science Fair', '12 Dec, 10 AM'],
+      ['PTM', '30 Nov, 9 AM – 1 PM'],
+    ],
+    'Transport': [
+      ['Bus 12 — Sector 21 route', 'Arrives 7:20 AM'],
+      ['Driver: Ramesh Kumar', '+91 98xxx xx210'],
+      ['Current bus status', 'On route'],
+    ],
+    'Library': [
+      ['Wings of Fire', 'Due 1 Dec'],
+      ['The Jungle Book', 'Returned 22 Nov'],
+    ],
+    'Health': [
+      ['Last checkup', '10 Nov'],
+      ['Vaccinations', 'Up to date'],
+      ['Allergies', 'None recorded'],
+    ],
+    'Certificates': [
+      ['Bonafide certificate', 'Ready'],
+      ['ID card', 'Valid till Mar 2027'],
+      ['Transfer certificate', 'Not requested'],
+    ],
+    'Leave Request': [
+      ['Sick leave — 18 Nov', 'Approved'],
+      ['Family function — 2 Dec', 'Pending'],
+    ],
+    'Gallery': [
+      ['Sports Day 2026', '48 photos'],
+      ['Diwali celebration', '32 photos'],
+    ],
+    'Feedback': [
+      ['Canteen menu', 'Sent 15 Nov'],
+      ['Bus timing', 'Reviewed'],
+    ],
+    'My Children': [
+      ['Riya Singh — Class 8, Section A', 'Linked'],
+    ],
+    'Notifications': [
+      ['Fee reminder — Term 2', '2 h ago'],
+      ['Attendance marked: Present', 'Today'],
+      ['Winter uniform notice', '22 Nov'],
+    ],
+    'Documents': [
+      ['Student ID card', 'PDF'],
+      ['Fee receipt — Oct 2026', 'PDF'],
+      ['Report card — Term 1', 'PDF'],
+    ],
+    'App Settings': [
+      ['Language', 'English'],
+      ['Theme', 'Light'],
+      ['Notifications', 'On'],
+    ],
+    'Help & Support': [
+      ['Call the school office', '+91 11 xxxx xxxx'],
+      ['Email support', 'help@school.example'],
+    ],
+  };
+
+  List<Widget> _rows() {
+    final rows = _mockData[title] ?? const <List<String>>[];
+    return [
+      for (final row in rows)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    row[0],
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  row[1],
+                  style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
   }
 }
 
 /// Rounded hero image used at the top of several screens.
-Widget heroImage(String asset, double height) {
+Widget heroImage(
+  String asset,
+  double height, {
+  Alignment alignment = Alignment.center,
+}) {
   return ClipRRect(
     borderRadius: BorderRadius.circular(20),
     child: Image.asset(
@@ -343,6 +465,7 @@ Widget heroImage(String asset, double height) {
       height: height,
       width: double.infinity,
       fit: BoxFit.cover,
+      alignment: alignment,
     ),
   );
 }
@@ -467,7 +590,13 @@ class HomeScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            heroImage('assets/images/girl_backpack.webp', 150),
+            // Portrait photo: height scales with the phone so the home screen fits one screen.
+            // ponytail: fixed fraction of screen height, no per-device tuning.
+            heroImage(
+              'assets/images/girl_backpack.webp',
+              (MediaQuery.sizeOf(context).height * 0.16).clamp(120.0, 200.0),
+              alignment: const Alignment(0, -0.3),
+            ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(12),
@@ -527,7 +656,8 @@ class HomeScreen extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 14,
               crossAxisSpacing: 8,
-              childAspectRatio: 1.1,
+              // Wider cells so all three rows fit above the bottom nav on phones.
+              childAspectRatio: 1.25,
               children: [
                 _QuickAction(
                   icon: Icons.check_circle_outline,
@@ -1956,7 +2086,9 @@ class _ServiceTile extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
+            // Top-aligned so titles line up across a row even when one
+            // subtitle wraps to two lines.
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               iconTile(icon, color, bg, size: 44),
               const SizedBox(height: 8),
@@ -1971,11 +2103,15 @@ class _ServiceTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              // Reserve two lines so every tile in a row has the same height.
+              SizedBox(
+                height: 32,
+                child: Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
               ),
             ],
           ),
