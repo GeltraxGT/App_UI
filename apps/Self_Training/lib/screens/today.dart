@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data.dart';
 import '../main.dart';
 import '../store.dart';
+import '../widgets/water_fill.dart';
 import '../widgets/week_carousel.dart';
 import 'workout.dart';
 
@@ -140,7 +141,7 @@ class TodayScreen extends StatelessWidget {
           missed.isEmpty
               ? 'No missed days — nice work. Streak: ${store.streak} day(s).'
               : '${missed.length} missed day(s): ${missed.join(', ')}. '
-                  'Tap a segment in the 30-day bar to catch up.',
+                    'Tap a segment in the 30-day bar to catch up.',
         ),
         actions: [
           TextButton(
@@ -233,10 +234,7 @@ class TodayScreen extends StatelessWidget {
         children: [
           if (missed.isNotEmpty) ...[
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: const Color(0xFFFFF4E0),
                 borderRadius: BorderRadius.circular(16),
@@ -401,54 +399,67 @@ class TodayScreen extends StatelessWidget {
     final ml = store.waterToday;
     final litres = (ml / 1000).toStringAsFixed(1);
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: T.pink,
         borderRadius: BorderRadius.circular(T.radiusBig),
       ),
-      child: Column(
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(T.radiusThumb),
-            child: Image.asset(
-              'assets/images/covers/cover_water.png',
-              height: 96,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '$litres / 3.7 L',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          const Text(
-            'Water today',
-            style: TextStyle(fontSize: 13, color: T.muted),
-          ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onLongPress: () async {
-              await store.addWater(-250);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Removed 250 ml')),
-                );
-              }
-            },
-            child: BlackButton(
-              label: '+250 ml',
-              onTap: () => store.addWater(250),
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Long-press to undo',
-            style: TextStyle(fontSize: 11, color: T.muted),
+          // Water rises from the bottom as you drink (0 → 3.7 L).
+          Positioned.fill(child: WaterFill(level: ml / 3700)),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: _waterContent(context, litres),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _waterContent(BuildContext context, String litres) {
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(T.radiusThumb),
+          child: Image.asset(
+            'assets/images/covers/cover_water.png',
+            height: 96,
+            width: double.infinity,
+            fit: BoxFit.cover,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          '$litres / 3.7 L',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        const Text(
+          'Water today',
+          style: TextStyle(fontSize: 13, color: T.muted),
+        ),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onLongPress: () async {
+            await store.addWater(-250);
+            if (context.mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('Removed 250 ml')));
+            }
+          },
+          child: BlackButton(
+            label: '+250 ml',
+            onTap: () => store.addWater(250),
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Long-press to undo',
+          style: TextStyle(fontSize: 11, color: T.ink),
+        ),
+      ],
     );
   }
 
@@ -504,9 +515,12 @@ class TodayScreen extends StatelessWidget {
   }
 
   Widget _buildProgramCard(BuildContext context, int day) {
-    // Count today as left until it's finished (fix.md #15): Day 1 with
-    // 0 days done is "30 days left", not 29.
-    final daysLeft = 30 - store.finishedCount;
+    // Count today as left until it's finished (fix.md #15).
+    final done = store.finishedCount;
+    final daysLeft = 30 - done;
+    final week = day.clamp(1, 30) > 28
+        ? 'Test days'
+        : 'Week ${store.weekOf(day)} of 4';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: T.sidePadding),
       child: Container(
@@ -518,75 +532,158 @@ class TodayScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Header: title + where you are, progress ring on the right.
             Row(
               children: [
-                const Expanded(
-                  child: Text('30-Day Program', style: T.sectionTitle),
-                ),
-                Text(
-                  '$daysLeft days left',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: T.muted,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('30-Day Program', style: T.sectionTitle),
+                      const SizedBox(height: 2),
+                      Text('$week · Day ${day.clamp(1, 30)}', style: T.body),
+                    ],
                   ),
+                ),
+                _ProgressRing(done: done),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _StatPill(
+                  icon: Icons.local_fire_department,
+                  color: const Color(0xFFF97316),
+                  label: '${store.streak} streak',
+                ),
+                const SizedBox(width: 8),
+                _StatPill(
+                  icon: Icons.check_circle,
+                  color: T.blue,
+                  label: '$done done',
+                ),
+                const SizedBox(width: 8),
+                _StatPill(
+                  icon: Icons.hourglass_bottom,
+                  color: T.muted,
+                  label: '$daysLeft left',
                 ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              '${store.finishedCount} of 30 days finished · Streak ${store.streak} day(s)',
-              style: T.body,
-            ),
-            const SizedBox(height: 14),
-            // Plain coloured segments, no numbers in the bar (fix.md #1):
-            // at ~9 px wide the day numbers wrapped into two lines.
-            Text(
-              'Day $day',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: T.muted,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: List.generate(30, (i) {
-                final d = i + 1;
-                final isDone = store.isFinished(d);
-                final isCurrent = d == day;
-                final isMissed = d < day && !isDone;
-                return Expanded(
-                  child: GestureDetector(
-                    onTap: () => _onSegmentTap(context, d),
-                    child: Container(
-                      height: 26,
-                      margin: EdgeInsets.only(right: i == 29 ? 0 : 3),
-                      decoration: BoxDecoration(
-                        color: isDone
-                            ? T.blue
-                            : isMissed
-                            ? const Color(0xFFE5E5E5)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                        border: isCurrent
-                            ? Border.all(color: T.limeDark, width: 2)
-                            : Border.all(
-                                color: const Color(0xFFE5E5E5),
-                                width: 1,
-                              ),
+            const SizedBox(height: 16),
+            // Week grid: 4 rows of 7 days + the two test/recovery days.
+            for (var w = 0; w < 5; w++) ...[
+              Row(
+                children: [
+                  SizedBox(
+                    width: 30,
+                    child: Text(
+                      w < 4 ? 'W${w + 1}' : 'End',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: T.muted,
                       ),
                     ),
                   ),
-                );
-              }),
+                  for (var i = 0; i < 7; i++)
+                    Expanded(
+                      child: w * 7 + i + 1 <= 30
+                          ? _dayDot(context, w * 7 + i + 1, day)
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+              if (w < 4) const SizedBox(height: 6),
+            ],
+            const SizedBox(height: 12),
+            const Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                _Legend(color: T.blue, label: 'Done'),
+                _Legend(color: T.ink, label: 'Today'),
+                _Legend(color: Color(0xFFE5E5E5), label: 'Missed'),
+                _Legend(color: T.lime, label: 'Rest / test'),
+              ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             const Text(
               'Tap a day to open it — missed days can be caught up.',
               style: TextStyle(fontSize: 12, color: T.muted),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// One day circle in the program grid.
+  Widget _dayDot(BuildContext context, int d, int today) {
+    final isDone = store.isFinished(d);
+    final isToday = d == today;
+    final isMissed = d < today && !isDone;
+    final special = sessionForDay(d, store.startDate!).id;
+    final isRest = special == 'R' || special == 'T';
+    final Color fill;
+    final Color fg;
+    if (isDone) {
+      fill = T.blue;
+      fg = Colors.white;
+    } else if (isToday) {
+      fill = T.ink;
+      fg = Colors.white;
+    } else if (isMissed) {
+      fill = const Color(0xFFE5E5E5);
+      fg = T.muted;
+    } else if (isRest) {
+      fill = T.lime;
+      fg = T.limeDark;
+    } else {
+      fill = Colors.white;
+      fg = T.ink;
+    }
+    return Padding(
+      padding: const EdgeInsets.all(3),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: Semantics(
+          button: true,
+          label:
+              'Day $d${isDone
+                  ? ', done'
+                  : isToday
+                  ? ', today'
+                  : isMissed
+                  ? ', missed'
+                  : ''}',
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => _onSegmentTap(context, d),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              decoration: BoxDecoration(
+                color: fill,
+                shape: BoxShape.circle,
+                border: isToday
+                    ? Border.all(color: T.lime, width: 3)
+                    : fill == Colors.white
+                    ? Border.all(color: const Color(0xFFE5E5E5))
+                    : null,
+              ),
+              alignment: Alignment.center,
+              child: isDone
+                  ? const Icon(Icons.check, size: 16, color: Colors.white)
+                  : Text(
+                      '$d',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: fg,
+                      ),
+                    ),
+            ),
+          ),
         ),
       ),
     );
@@ -677,10 +774,7 @@ class _StartStat extends StatelessWidget {
             color: T.limeDark,
           ),
         ),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, color: T.limeMuted),
-        ),
+        Text(label, style: const TextStyle(fontSize: 12, color: T.limeMuted)),
       ],
     );
   }
@@ -744,6 +838,114 @@ class _TodayItem extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Circular "x / 30" progress ring for the program card.
+class _ProgressRing extends StatelessWidget {
+  const _ProgressRing({required this.done});
+
+  final int done;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 60,
+      height: 60,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          SizedBox.expand(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: done / 30),
+              duration: const Duration(milliseconds: 800),
+              builder: (context, v, _) => CircularProgressIndicator(
+                value: v,
+                strokeWidth: 6,
+                strokeCap: StrokeCap.round,
+                backgroundColor: const Color(0xFFE5E5E5),
+                valueColor: const AlwaysStoppedAnimation(T.blue),
+              ),
+            ),
+          ),
+          Text(
+            '${(done / 30 * 100).round()}%',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: T.ink,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatPill extends StatelessWidget {
+  const _StatPill({
+    required this.icon,
+    required this.color,
+    required this.label,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Flexible(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: T.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(label, style: const TextStyle(fontSize: 11, color: T.muted)),
+      ],
     );
   }
 }

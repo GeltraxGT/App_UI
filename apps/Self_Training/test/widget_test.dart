@@ -64,7 +64,7 @@ void main() {
       await _pumpApp(tester, store);
 
       expect(find.text('30-Day Program'), findsOneWidget);
-      expect(find.text('30 days left'), findsOneWidget);
+      expect(find.text('30 left'), findsOneWidget);
     });
   });
 
