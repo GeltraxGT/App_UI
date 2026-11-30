@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data.dart';
 import '../main.dart';
@@ -8,8 +10,15 @@ import '../store.dart';
 
 /// Workout player — steps through one session for the current week:
 /// warm-up → exercises (sets, rest ring) → cool-down.
-/// Every "Done set" goes through [Store.tickSet]; finishing the day
-/// calls [Store.finishDay].
+/// Every "Done set" goes through [Store.setDone] (never a toggle, so
+/// re-opening a workout can't un-tick a finished set — fix.md #16).
+///
+/// Follow-along design (fix.md #17–#28): timers are end-time based so
+/// they stay right if the app is backgrounded, the screen stays awake
+/// (wakelock), every timer beeps + vibrates at 3-2-1 and at 0, timed
+/// holds get a 5 s "Get ready" countdown, rep moves can run a 1 ⇄ 2
+/// tempo animation with a rep counter, and per-side moves run one side
+/// at a time.
 class WorkoutPlayerScreen extends StatefulWidget {
   const WorkoutPlayerScreen({
     super.key,
@@ -30,57 +39,222 @@ class WorkoutPlayerScreen extends StatefulWidget {
   State<WorkoutPlayerScreen> createState() => _WorkoutPlayerScreenState();
 }
 
-enum _Phase { idle, working, resting, warmup, finished }
+enum _Phase { idle, ready, working, resting, warmup, cooldown, grace, finished }
 
 class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
   late int _step;
   int _set = 0;
+  int _side = 0; // 0 = left, 1 = right (per-side moves, fix.md #24)
   _Phase _phase = _Phase.idle;
+
+  /// End-time based timers (fix.md #18): the remaining time is derived
+  /// from [_endTime], so a lock/background pause can't stall the flow.
+  DateTime? _endTime;
   int _remaining = 0;
   int _total = 1;
+  bool _paused = false;
+  int _pausedRemaining = 0;
+  int _lastBeepSecond = -1;
+
   int _warmupIndex = 0;
+  int _cooldownIndex = 0;
+  bool _cooldownDone = false;
   int _hiitRound = 1;
   int _hiitMove = 0;
   int _hiitRestSeconds = 30;
   String _hiitRestKind = 'move'; // 'move' = between moves, 'round' = 90 s
   bool _swapped = false;
-  Timer? _timer;
+
+  // "Get ready" countdown (fix.md #26).
+  VoidCallback? _afterReady;
+  String _readyLabel = 'Get ready';
+
+  // Tempo animation + rep counter (fix.md #19, #22). Opt-in: a periodic
+  // timer that always calls setState would stop pumpAndSettle in tests,
+  // so the animation only runs while [_animating] is true.
+  bool _animating = false;
+  bool _animShowSecond = false;
+  int _repCount = 0;
+  bool _autoRestDone = false;
+
+  bool _showCue = false;
+
+  Timer? _timer; // 1 s countdown ticks
+  Timer? _animTimer; // 1.5 s tempo toggles
 
   Session get session => widget.session;
   int get _itemCount => session.isHiit ? 1 : session.items.length;
   int get _totalSteps => _itemCount + 2; // warm-up + items + cool-down
+  int get _week => widget.store.weekOf(widget.day);
 
   @override
   void initState() {
     super.initState();
     _step = widget.initialStep.clamp(0, _totalSteps - 1);
+    // Resume where the day was left (fix.md #16) — but only for the
+    // default entry (initialStep 1). An explicit warm-up / cool-down
+    // tap from the Today card goes exactly where it was asked to.
+    if (widget.initialStep == 1) _resumeProgress();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _animTimer = Timer.periodic(
+      const Duration(milliseconds: 1500),
+      (_) => _animTick(),
+    );
+    _setWakelock(true);
+  }
+
+  /// Start at the first not-done set of the first not-done exercise.
+  /// All done → the cool-down step.
+  void _resumeProgress() {
+    final day = widget.day;
+    if (session.isHiit) {
+      final rounds = session.hiitRounds[_week - 1];
+      for (var m = 0; m < session.items.length; m++) {
+        final sets = widget.store.setsFor(
+          day,
+          session.items[m].exerciseId,
+          rounds,
+        );
+        final firstUndone = sets.indexWhere((s) => !s);
+        if (firstUndone != -1) {
+          _hiitMove = m;
+          _hiitRound = firstUndone + 1;
+          _step = 1;
+          return;
+        }
+      }
+      _step = _totalSteps - 1;
+      return;
+    }
+    for (var i = 0; i < session.items.length; i++) {
+      final item = session.items[i];
+      final sets = widget.store.setsFor(
+        day,
+        item.exerciseId,
+        item.forWeek(_week).sets,
+      );
+      final firstUndone = sets.indexWhere((s) => !s);
+      if (firstUndone != -1) {
+        _step = i + 1;
+        _set = firstUndone;
+        return;
+      }
+    }
+    _step = _totalSteps - 1;
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _animTimer?.cancel();
+    _setWakelock(false);
     super.dispose();
   }
 
-  void _tick() {
-    if (!mounted) return;
-    if (_phase == _Phase.working ||
-        _phase == _Phase.resting ||
-        _phase == _Phase.warmup) {
-      setState(() {
-        _remaining--;
-        if (_remaining <= 0) {
-          if (_phase == _Phase.working) {
-            _onWorkComplete();
-          } else if (_phase == _Phase.resting) {
-            _onRestComplete();
-          } else {
-            _onWarmupMoveComplete();
-          }
-        }
-      });
+  Future<void> _setWakelock(bool enable) async {
+    try {
+      if (enable) {
+        await WakelockPlus.enable();
+      } else {
+        await WakelockPlus.disable();
+      }
+    } catch (_) {
+      // Web / tests: no wakelock available. The end-time timers still
+      // keep the flow right if the app is backgrounded.
     }
+  }
+
+  /// Beep + vibration (fix.md #17). Guarded: platform channels throw
+  /// MissingPluginException in widget tests.
+  Future<void> _feedback({required bool done}) async {
+    try {
+      if (done) {
+        await HapticFeedback.heavyImpact();
+        await SystemSound.play(SystemSoundType.alert);
+      } else {
+        await HapticFeedback.lightImpact();
+        await SystemSound.play(SystemSoundType.click);
+      }
+    } catch (_) {}
+  }
+
+  void _tick() {
+    if (!mounted || _paused || _endTime == null) return;
+    final remaining = _endTime!.difference(DateTime.now()).inSeconds;
+    final clamped = remaining < 0 ? 0 : remaining;
+    final done = clamped <= 0;
+    final beepAt =
+        !done && clamped <= 3 && clamped != _lastBeepSecond;
+    if (clamped == _remaining && !done) return;
+    _remaining = clamped;
+    if (beepAt) _lastBeepSecond = clamped;
+    setState(() {});
+    if (beepAt) _feedback(done: false);
+    if (done) {
+      _endTime = null;
+      _feedback(done: true);
+      _completePhase();
+    }
+  }
+
+  void _completePhase() {
+    switch (_phase) {
+      case _Phase.working:
+        _onWorkComplete();
+      case _Phase.resting:
+        _onRestComplete();
+      case _Phase.warmup:
+        _onWarmupMoveComplete();
+      case _Phase.cooldown:
+        _onCooldownStretchComplete();
+      case _Phase.ready:
+        _completeReady();
+      case _Phase.grace:
+        _onDoneSet(); // auto-rest after the grace countdown
+      default:
+        break;
+    }
+  }
+
+  void _startCountdown({required int seconds, required _Phase phase}) {
+    _lastBeepSecond = -1;
+    _phase = phase;
+    _total = seconds;
+    _remaining = seconds;
+    _endTime = DateTime.now().add(Duration(seconds: seconds));
+    setState(() {});
+  }
+
+  /// 5 s "Get ready" ring with beeps (fix.md #26), then [onDone].
+  void _startReady({required String label, required VoidCallback onDone}) {
+    _readyLabel = label;
+    _afterReady = onDone;
+    _startCountdown(seconds: 5, phase: _Phase.ready);
+  }
+
+  void _completeReady() {
+    final next = _afterReady;
+    _afterReady = null;
+    _phase = _Phase.idle;
+    _endTime = null;
+    next?.call();
+  }
+
+  void _pause() {
+    if (_endTime == null) return;
+    setState(() {
+      _pausedRemaining = _remaining;
+      _endTime = null;
+      _paused = true;
+    });
+  }
+
+  void _resume() {
+    setState(() {
+      _paused = false;
+      _remaining = _pausedRemaining;
+      _endTime = DateTime.now().add(Duration(seconds: _pausedRemaining));
+    });
   }
 
   // ---- current item helpers ----
@@ -103,7 +277,22 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     return exerciseById(item.exerciseId);
   }
 
-  int get _week => widget.store.weekOf(widget.day);
+  /// Picture for the current step (fix.md #4): the week's variation
+  /// when one is listed (e.g. incline push-up in week 1), the swapped
+  /// low-impact picture when swapped, otherwise the base picture.
+  /// The name and cue always stay the base exercise's.
+  String get _displayImage {
+    if (_swapped) return _currentExercise.image;
+    final variant = _currentItem!.variantForWeek(_week);
+    if (variant != null) return exerciseById(variant).image;
+    return _currentExercise.image;
+  }
+
+  String _imageForItem(SessionItem item) {
+    final variant = item.variantForWeek(_week);
+    if (variant != null) return exerciseById(variant).image;
+    return exerciseById(item.exerciseId).image;
+  }
 
   WeekPlan get _currentPlan => _currentItem!.forWeek(_week);
 
@@ -116,36 +305,112 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
 
   bool get _currentIsTimed => _timedSeconds(_currentPlan.target) != null;
 
-  // ---- flow ----
+  /// True when the target is per side / per leg (fix.md #24).
+  bool get _isPerSide {
+    final t = _currentPlan.target;
+    return t.contains('/ side') || t.contains('/ leg');
+  }
 
-  void _startWorkCountdown() {
-    final seconds = _timedSeconds(_currentPlan.target);
-    if (seconds == null) return;
+  String get _sideLabel => _side == 0 ? 'Left side' : 'Right side';
+
+  /// Rep target for the tempo counter (fix.md #22): first number in a
+  /// rep target, null for timed holds, HIIT and 'max' targets.
+  int? get _repTarget {
+    if (_currentIsTimed || session.isHiit) return null;
+    final t = _currentPlan.target;
+    if (t.contains('max')) return null;
+    final m = RegExp(r'(\d+)').firstMatch(t);
+    return m == null ? null : int.parse(m.group(1)!);
+  }
+
+  // ---- tempo animation (fix.md #19, #22) ----
+
+  void _animTick() {
+    if (!mounted || !_animating) return;
+    if (_phase != _Phase.idle) return;
+    if (session.isHiit || _currentIsTimed) return;
+    if (_currentItem == null) return;
     setState(() {
-      _phase = _Phase.working;
-      _remaining = seconds;
-      _total = seconds;
+      final wasSecond = _animShowSecond;
+      _animShowSecond = !_animShowSecond;
+      if (wasSecond && !_animShowSecond) {
+        // One full down+up cycle = one rep.
+        _repCount++;
+        if (_repTarget != null &&
+            _repCount >= _repTarget! &&
+            !_autoRestDone) {
+          _autoRestDone = true;
+          _onRepTargetReached();
+        }
+      }
     });
   }
 
-  void _startRest({int? seconds}) {
+  void _onRepTargetReached() {
+    if (_isPerSide && _side == 0) {
+      // Left side done at tempo — switch to the right side.
+      _feedback(done: false);
+      _side = 1;
+      _repCount = 0;
+      _autoRestDone = false;
+      setState(() {});
+      return;
+    }
+    // Target reached: 3 s grace, then rest (fix.md #22). "Keep going"
+    // cancels it.
+    _startCountdown(seconds: 3, phase: _Phase.grace);
+  }
+
+  void _keepGoing() {
     setState(() {
-      _phase = _Phase.resting;
-      _remaining = seconds ?? session.restForWeek(_week);
-      _total = _remaining;
+      _phase = _Phase.idle;
+      _endTime = null;
+    });
+  }
+
+  // ---- flow ----
+
+  void _startWorkCountdown() {
+    _startReady(label: 'Get ready', onDone: _beginWorkCountdown);
+  }
+
+  void _beginWorkCountdown() {
+    final seconds = _timedSeconds(_currentPlan.target);
+    if (seconds == null) return;
+    _phase = _Phase.working;
+    _total = seconds;
+    _remaining = seconds;
+    _lastBeepSecond = -1;
+    _endTime = DateTime.now().add(Duration(seconds: seconds));
+    setState(() {});
+  }
+
+  void _startRest({int? seconds}) {
+    _startCountdown(
+      seconds: seconds ?? session.restForWeek(_week),
+      phase: _Phase.resting,
+    );
+  }
+
+  /// "+15 s" on the rest screen (fix.md #9).
+  void _addRestTime(int seconds) {
+    if (_endTime == null) return;
+    setState(() {
+      _endTime = _endTime!.add(Duration(seconds: seconds));
+      _total += seconds;
+      _remaining += seconds;
     });
   }
 
   void _onWorkComplete() {
-    // A timed set finished: tick it, then rest or advance.
     final item = _currentItem!;
     final totalSets = session.isHiit
         ? session.hiitRounds[_week - 1]
         : _currentPlan.sets;
     final setIndex = session.isHiit ? _hiitRound - 1 : _set;
-    widget.store.tickSet(widget.day, item.exerciseId, setIndex, totalSets);
     if (session.isHiit) {
       // Work interval done: rest, then the next move (or next round).
+      widget.store.setDone(widget.day, item.exerciseId, setIndex, totalSets);
       if (_hiitMove >= session.items.length - 1) {
         if (_hiitRound >= session.hiitRounds[_week - 1]) {
           _nextStep(); // circuit done → cool-down
@@ -159,6 +424,16 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       }
       return;
     }
+    // Timed per-side hold: left side done → switch to the right side.
+    if (_isPerSide && _side == 0) {
+      _side = 1;
+      _startReady(label: 'Switch sides', onDone: _beginWorkCountdown);
+      return;
+    }
+    widget.store.setDone(widget.day, item.exerciseId, setIndex, totalSets);
+    _side = 0;
+    _repCount = 0;
+    _autoRestDone = false;
     if (_set >= _currentPlan.sets - 1) {
       _nextStep();
     } else {
@@ -170,46 +445,63 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     if (session.isHiit) {
       if (_hiitRestKind == 'round') {
         // Round break over → next round.
-        setState(() {
-          _hiitRound++;
-          _hiitMove = 0;
-          _startHiitWork();
-        });
+        _hiitRound++;
+        _hiitMove = 0;
+        _startHiitWork(withReady: true);
       } else {
         // Per-move rest over → next move's work interval.
-        setState(() {
-          _hiitMove++;
-          _startHiitWork();
-        });
+        _hiitMove++;
+        _startHiitWork();
       }
       return;
     }
     setState(() {
       _set++;
+      _side = 0;
+      _repCount = 0;
+      _autoRestDone = false;
       _phase = _Phase.idle;
+      _endTime = null;
     });
   }
 
-  void _startHiitWork() {
+  void _startHiitWork({bool withReady = false}) {
+    if (withReady) {
+      _startReady(label: 'Get ready', onDone: _beginHiitWork);
+    } else {
+      _beginHiitWork();
+    }
+  }
+
+  void _beginHiitWork() {
     final work = session.hiitWorkRest[_week - 1][0];
     final rest = session.hiitWorkRest[_week - 1][1];
     // Work interval; the per-move rest that follows is _hiitRestSeconds.
     _hiitRestSeconds = rest;
-    setState(() {
-      _phase = _Phase.working;
-      _remaining = work;
-      _total = work;
-    });
+    _phase = _Phase.working;
+    _remaining = work;
+    _total = work;
+    _lastBeepSecond = -1;
+    _endTime = DateTime.now().add(Duration(seconds: work));
+    setState(() {});
   }
 
   void _onDoneSet() {
     final item = _currentItem!;
-    widget.store.tickSet(
-      widget.day,
-      item.exerciseId,
-      _set,
-      _currentPlan.sets,
-    );
+    // Rep-based per-side move: first tap finishes the left side.
+    if (_isPerSide && _side == 0) {
+      _feedback(done: false);
+      setState(() {
+        _side = 1;
+        _repCount = 0;
+        _autoRestDone = false;
+      });
+      return;
+    }
+    widget.store.setDone(widget.day, item.exerciseId, _set, _currentPlan.sets);
+    _side = 0;
+    _repCount = 0;
+    _autoRestDone = false;
     if (_set >= _currentPlan.sets - 1) {
       _nextStep();
     } else {
@@ -221,41 +513,70 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     setState(() {
       _step++;
       _set = 0;
+      _side = 0;
+      _repCount = 0;
+      _autoRestDone = false;
+      _animating = false;
+      _animShowSecond = false;
+      _showCue = false;
       _swapped = false;
       _hiitRound = 1;
       _hiitMove = 0;
       _phase = _Phase.idle;
+      _endTime = null;
+      _paused = false;
     });
     if (_step == _totalSteps - 1) {
       // Cool-down step reached — nothing to start.
       return;
     }
-    if (session.isHiit && _step == 1) _startHiitWork();
+    if (session.isHiit && _step == 1) _startHiitWork(withReady: true);
+  }
+
+  // ---- warm-up (fix.md #20: every move has its own picture + cue) ----
+
+  void _startWarmup() {
+    final move = warmUp[0];
+    _warmupIndex = 0;
+    _startCountdown(seconds: move.seconds, phase: _Phase.warmup);
   }
 
   void _onWarmupMoveComplete() {
     if (_warmupIndex >= warmUp.length - 1) {
       setState(() {
         _phase = _Phase.idle;
+        _endTime = null;
         _step = 1;
       });
-      if (session.isHiit) _startHiitWork();
+      if (session.isHiit) _startHiitWork(withReady: true);
       return;
     }
-    setState(() {
-      _warmupIndex++;
-      _remaining = warmUp[_warmupIndex].$2;
-      _total = _remaining;
-    });
+    _warmupIndex++;
+    _startCountdown(
+      seconds: warmUp[_warmupIndex].seconds,
+      phase: _Phase.warmup,
+    );
   }
 
-  void _startWarmup() {
-    setState(() {
-      _phase = _Phase.warmup;
-      _warmupIndex = 0;
-      _remaining = warmUp[0].$2;
-      _total = _remaining;
-    });
+  // ---- cool-down (fix.md #21: one stretch at a time, 35 s, pictures) ----
+
+  void _startCooldown() {
+    _cooldownIndex = 0;
+    _cooldownDone = false;
+    _startCountdown(seconds: 35, phase: _Phase.cooldown);
+  }
+
+  void _onCooldownStretchComplete() {
+    if (_cooldownIndex >= coolDown.length - 1) {
+      setState(() {
+        _phase = _Phase.idle;
+        _endTime = null;
+        _cooldownDone = true;
+      });
+      return;
+    }
+    _cooldownIndex++;
+    _startCountdown(seconds: 35, phase: _Phase.cooldown);
   }
 
   Future<void> _finishDay() async {
@@ -291,8 +612,6 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
   Widget build(BuildContext context) {
     final isWarmup = _step == 0;
     final isCooldown = _step == _totalSteps - 1;
-    final hiitRounds = session.hiitRounds[_week - 1];
-    final itemCount = session.items.length;
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -328,21 +647,18 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
               ),
               child: Row(
                 children: [
-                  Text(
-                    isWarmup
-                        ? 'Warm-up'
-                        : isCooldown
-                        ? 'Cool-down'
-                        : session.isHiit
-                        ? 'Round $_hiitRound of $hiitRounds'
-                        : 'Exercise $_step of $itemCount',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: T.muted,
+                  // One label for one bar (fix.md #8): the segments and
+                  // the label now count the same steps.
+                  Expanded(
+                    child: Text(
+                      'Step ${_step + 1} of $_totalSteps',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: T.muted,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   Text(
                     'Week $_week',
                     style: const TextStyle(fontSize: 13, color: T.muted),
@@ -369,38 +685,47 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     );
   }
 
+  void _skipWarmup() {
+    setState(() {
+      _phase = _Phase.idle;
+      _endTime = null;
+      _step = 1;
+    });
+    if (session.isHiit) _startHiitWork(withReady: true);
+  }
+
   Widget _buildWarmup() {
     if (_phase == _Phase.warmup) {
       final move = warmUp[_warmupIndex];
+      final ex = exerciseById(move.exerciseId);
       return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _exerciseImage(ex.image, height: 240),
           const SizedBox(height: 16),
           Text(
-            move.$1,
-            textAlign: TextAlign.center,
+            ex.name,
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
               color: T.ink,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           Text(
             'Move ${_warmupIndex + 1} of ${warmUp.length}',
             style: T.body,
           ),
+          const SizedBox(height: 8),
+          Text(ex.cue, style: const TextStyle(fontSize: 14, height: 1.5)),
           const SizedBox(height: 24),
-          _countdownRing(_remaining, _total),
-          const SizedBox(height: 24),
-          TextButton(
-            onPressed: () {
-              setState(() {
-                _phase = _Phase.idle;
-                _step = 1;
-              });
-              if (session.isHiit) _startHiitWork();
-            },
-            child: const Text('Skip warm-up'),
+          Center(child: _countdownRing(_remaining, _total)),
+          const SizedBox(height: 16),
+          Center(
+            child: TextButton(
+              onPressed: _skipWarmup,
+              child: const Text('Skip warm-up'),
+            ),
           ),
         ],
       );
@@ -416,10 +741,18 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
         ),
         const SizedBox(height: 16),
         ...warmUp.map(
-          (move) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _borderedRow(move.$1, '${move.$2} s', T.blue),
-          ),
+          (move) {
+            final ex = exerciseById(move.exerciseId);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _borderedRow(
+                ex.name,
+                '${move.seconds} s',
+                T.blue,
+                image: ex.image,
+              ),
+            );
+          },
         ),
         const SizedBox(height: 16),
         Center(
@@ -432,10 +765,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
         const SizedBox(height: 8),
         Center(
           child: TextButton(
-            onPressed: () {
-              setState(() => _step = 1);
-              if (session.isHiit) _startHiitWork();
-            },
+            onPressed: _skipWarmup,
             child: const Text('Skip warm-up'),
           ),
         ),
@@ -444,20 +774,98 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
   }
 
   Widget _buildCooldown() {
+    if (_phase == _Phase.cooldown) {
+      final ex = exerciseById(coolDown[_cooldownIndex]);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _exerciseImage(ex.image, height: 240),
+          const SizedBox(height: 16),
+          Text(
+            ex.name,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: T.ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Stretch ${_cooldownIndex + 1} of ${coolDown.length} · 35 s',
+            style: T.body,
+          ),
+          const SizedBox(height: 8),
+          Text(ex.cue, style: const TextStyle(fontSize: 14, height: 1.5)),
+          const SizedBox(height: 24),
+          Center(child: _countdownRing(_remaining, _total)),
+          const SizedBox(height: 16),
+          Center(
+            child: TextButton(
+              onPressed: _onCooldownStretchComplete,
+              child: const Text('Skip stretch'),
+            ),
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text('Cool-down · 5 min', style: T.sectionTitle),
         const SizedBox(height: 4),
-        const Text('Hold each stretch 30–40 s. Breathe out slowly.', style: T.body),
-        const SizedBox(height: 16),
-        ...coolDown.map(
-          (move) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _borderedRow(move, '30–40 s', const Color(0xFF34D399)),
-          ),
+        const Text(
+          'Hold each stretch 35 s. Breathe out slowly.',
+          style: T.body,
         ),
         const SizedBox(height: 16),
+        ...coolDown.map(
+          (id) {
+            final ex = exerciseById(id);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _borderedRow(
+                ex.name,
+                '35 s',
+                const Color(0xFF34D399),
+                image: ex.image,
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        if (_cooldownDone)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: T.lime,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.check_circle, size: 20, color: T.limeDark),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Cool-down done — nice and loose.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: T.limeDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          Center(
+            child: BlackButton(
+              label: 'Start cool-down',
+              icon: Icons.play_arrow,
+              onTap: _startCooldown,
+            ),
+          ),
+        const SizedBox(height: 12),
         Center(
           child: BlackButton(
             label: widget.store.isFinished(widget.day)
@@ -471,7 +879,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     );
   }
 
-  Widget _borderedRow(String title, String meta, Color accent) {
+  Widget _borderedRow(String title, String meta, Color accent, {String? image}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
@@ -481,6 +889,18 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       ),
       child: Row(
         children: [
+          if (image != null) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                color: Colors.white,
+                width: 48,
+                height: 48,
+                child: Image.asset(image, fit: BoxFit.contain),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           Expanded(
             child: Text(
               title,
@@ -508,37 +928,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
 
     // Rest phase between sets / HIIT moves.
     if (_phase == _Phase.resting) {
-      final isRoundBreak =
-          session.isHiit && _hiitMove >= session.items.length - 1;
-      return Column(
-        children: [
-          const SizedBox(height: 16),
-          Text(
-            isRoundBreak ? 'Rest between rounds' : 'Rest',
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: T.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            session.isHiit
-                ? (isRoundBreak
-                      ? 'Next: Round ${_hiitRound + 1}'
-                      : 'Next: ${exerciseById(session.items[_hiitMove + 1].exerciseId).name}')
-                : 'Next: Set ${_set + 2} of ${plan.sets} · ${plan.target}',
-            style: T.body,
-          ),
-          const SizedBox(height: 24),
-          _countdownRing(_remaining, _total),
-          const SizedBox(height: 24),
-          BlackButton(
-            label: 'Skip rest',
-            onTap: _onRestComplete,
-          ),
-        ],
-      );
+      return _buildRestView(item, plan);
     }
 
     final isTimed = _currentIsTimed;
@@ -546,22 +936,48 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
         ? 'Move ${_hiitMove + 1} of ${session.items.length} · '
             '${session.hiitWorkRest[_week - 1][0]} s work / '
             '${session.hiitWorkRest[_week - 1][1]} s rest'
-        : 'Set ${_set + 1} of ${plan.sets} · ${plan.target}';
+        : 'Set ${_set + 1} of ${plan.sets} · ${plan.target}'
+            '${_isPerSide ? ' · $_sideLabel' : ''}';
+    final useTempo = _animating && !session.isHiit && !isTimed;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(T.radiusCard),
-          child: Image.asset(
-            ex.image,
-            width: double.infinity,
-            height: 300,
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-          ),
-        ),
+        if (useTempo) _animatedPanels() else _exerciseImage(_displayImage),
         const SizedBox(height: 16),
+        if (useTempo) ...[
+          Row(
+            children: [
+              Text(
+                _animShowSecond ? 'DOWN…' : 'UP…',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: T.limeDark,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                _repTarget == null
+                    ? 'Rep $_repCount'
+                    : 'Rep $_repCount of $_repTarget',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: T.muted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+        Text(
+          session.isHiit
+              ? 'Round $_hiitRound of ${session.hiitRounds[_week - 1]}'
+              : 'Exercise $_step of ${session.items.length}',
+          style: T.smallCaps,
+        ),
+        const SizedBox(height: 4),
         Row(
           children: [
             Expanded(
@@ -596,7 +1012,15 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
           ],
         ),
         const SizedBox(height: 4),
-        Text(setLabel, style: const TextStyle(fontSize: 15, color: T.muted)),
+        // Readable from the mat (fix.md #23): 18 px set label.
+        Text(
+          setLabel,
+          style: const TextStyle(fontSize: 18, color: T.muted),
+        ),
+        if (!isTimed && !session.isHiit) ...[
+          const SizedBox(height: 12),
+          _bigReps(),
+        ],
         const SizedBox(height: 12),
         // Set dots.
         Row(
@@ -614,8 +1038,36 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
           }),
         ),
         const SizedBox(height: 12),
-        Text(ex.cue, style: const TextStyle(fontSize: 14, height: 1.5)),
-        const SizedBox(height: 16),
+        // Tempo follow-along (fix.md #19, #22): opt-in 1 ⇄ 2 animation
+        // with a rep counter that auto-rests at the target.
+        if (!isTimed && !session.isHiit) ...[
+          TextButton.icon(
+            onPressed: () => setState(() {
+              _animating = !_animating;
+              if (!_animating) _animShowSecond = false;
+            }),
+            icon: Icon(
+              _animating ? Icons.pause : Icons.play_arrow,
+              size: 18,
+            ),
+            label: Text(_animating ? 'Pause tempo' : 'Follow the tempo'),
+          ),
+          const SizedBox(height: 4),
+        ],
+        // Cue, collapsible so the big text owns the screen (fix.md #23).
+        TextButton.icon(
+          onPressed: () => setState(() => _showCue = !_showCue),
+          icon: Icon(
+            _showCue ? Icons.expand_less : Icons.expand_more,
+            size: 18,
+          ),
+          label: const Text('How to do it'),
+        ),
+        if (_showCue) ...[
+          const SizedBox(height: 4),
+          Text(ex.cue, style: const TextStyle(fontSize: 14, height: 1.5)),
+          const SizedBox(height: 8),
+        ],
         // Low-impact swap chip.
         if (exerciseById(item.exerciseId).lowImpact != null) ...[
           InkWell(
@@ -626,7 +1078,9 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
               await widget.store.recordSwap(
                 widget.day,
                 item.exerciseId,
-                next ? (original.lowImpactId ?? item.exerciseId) : item.exerciseId,
+                next
+                    ? (original.lowImpactId ?? item.exerciseId)
+                    : item.exerciseId,
               );
             },
             borderRadius: BorderRadius.circular(20),
@@ -667,7 +1121,59 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
           ),
           const SizedBox(height: 16),
         ],
-        if (_phase == _Phase.working) ...[
+        // Controls by phase.
+        if (_phase == _Phase.ready) ...[
+          Center(
+            child: Text(
+              _readyLabel,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: T.ink,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Center(child: _countdownRing(_remaining, _total)),
+        ] else if (_phase == _Phase.grace) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: T.lime,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.check_circle, size: 20, color: T.limeDark),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${_repTarget ?? ''} reps done'
+                    '${_isPerSide ? ' ($_sideLabel)' : ''}'
+                    ' — resting in $_remaining…',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: T.limeDark,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _keepGoing,
+                  child: const Text('Keep going'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: BlackButton(
+              label: 'Done set',
+              icon: Icons.check,
+              onTap: _onDoneSet,
+            ),
+          ),
+        ] else if (_phase == _Phase.working) ...[
           Center(child: _countdownRing(_remaining, _total)),
           const SizedBox(height: 16),
           Center(
@@ -681,7 +1187,9 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
             child: BlackButton(
               label: 'Start timer',
               icon: Icons.timer_outlined,
-              onTap: _startHiitWork,
+              onTap: () => _startHiitWork(
+                withReady: _hiitMove == 0 && _hiitRound == 1,
+              ),
             ),
           ),
         ] else if (isTimed) ...[
@@ -695,7 +1203,11 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
         ] else ...[
           Center(
             child: BlackButton(
-              label: _set >= plan.sets - 1 ? 'Done — next exercise' : 'Done set',
+              label: _isPerSide && _side == 0
+                  ? 'Done — left side'
+                  : _set >= plan.sets - 1
+                  ? 'Done — next exercise'
+                  : 'Done set',
               icon: Icons.check,
               onTap: _onDoneSet,
             ),
@@ -713,40 +1225,277 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     );
   }
 
-  Widget _countdownRing(int remaining, int total) {
-    final value = total > 0 ? remaining / total : 0.0;
-    return SizedBox(
-      width: 160,
-      height: 160,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          SizedBox(
-            width: 160,
-            height: 160,
-            child: CircularProgressIndicator(
-              value: value,
-              strokeWidth: 10,
-              backgroundColor: const Color(0xFFE5E5E5),
-              valueColor: const AlwaysStoppedAnimation<Color>(T.blue),
-            ),
+  /// Big rep target, readable from the mat (fix.md #23).
+  Widget _bigReps() {
+    final target = _currentPlan.target;
+    final big = target.contains('max')
+        ? 'MAX'
+        : (_repTarget?.toString() ?? target);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          big,
+          style: const TextStyle(
+            fontSize: 48,
+            fontWeight: FontWeight.w800,
+            color: T.ink,
+            height: 1,
           ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+        ),
+        const SizedBox(width: 8),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            _isPerSide ? 'reps / side' : 'reps',
+            style: const TextStyle(fontSize: 16, color: T.muted),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildRestView(SessionItem item, WeekPlan plan) {
+    final isRoundBreak =
+        session.isHiit && _hiitMove >= session.items.length - 1;
+    // Next HIIT move, shown big during the rest (fix.md #25).
+    SessionItem? nextHiitItem;
+    if (session.isHiit) {
+      nextHiitItem =
+          isRoundBreak ? session.items[0] : session.items[_hiitMove + 1];
+    }
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+        Text(
+          isRoundBreak ? 'Rest between rounds' : 'Rest',
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: T.ink,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (session.isHiit && nextHiitItem != null) ...[
+          _exerciseImage(_imageForItem(nextHiitItem), height: 200),
+          const SizedBox(height: 12),
+          Text(
+            isRoundBreak
+                ? 'Next: Round ${_hiitRound + 1} — ${exerciseById(nextHiitItem.exerciseId).name}'
+                : 'Next: ${exerciseById(nextHiitItem.exerciseId).name}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+        ] else
+          Text(
+            'Next: Set ${_set + 2} of ${plan.sets} · ${plan.target}',
+            style: T.body,
+          ),
+        const SizedBox(height: 24),
+        _countdownRing(_remaining, _total),
+        const SizedBox(height: 24),
+        BlackButton(
+          label: 'Skip rest',
+          onTap: _onRestComplete,
+        ),
+        // "Next up" card + extra rest + water reminder (fix.md #9).
+        if (!session.isHiit) ...[
+          const SizedBox(height: 24),
+          _nextUpCard(),
+          const SizedBox(height: 12),
+          Row(
             children: [
-              Text(
-                '${remaining}s',
-                style: const TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.w800,
-                  color: T.ink,
+              const Icon(
+                Icons.water_drop_outlined,
+                size: 18,
+                color: T.blue,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Sip some water — '
+                  '${(widget.store.waterToday / 1000).toStringAsFixed(1)} L of 3.7 L today.',
+                  style: T.body,
                 ),
               ),
-              const Text('remaining', style: T.body),
             ],
           ),
         ],
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  (String, String, String) _nextUp() {
+    if (_set < _currentPlan.sets - 1) {
+      return (
+        _displayImage,
+        _currentExercise.name,
+        'Set ${_set + 2} of ${_currentPlan.sets} · ${_currentPlan.target}',
+      );
+    }
+    if (_step < session.items.length) {
+      final next = session.items[_step];
+      final ex = exerciseById(next.exerciseId);
+      final wp = next.forWeek(_week);
+      return (_imageForItem(next), ex.name, '${wp.sets} × ${wp.target}');
+    }
+    final ex = exerciseById(coolDown[0]);
+    return (ex.image, 'Cool-down', '6 stretches · 35 s each');
+  }
+
+  Widget _nextUpCard() {
+    final (image, title, subtitle) = _nextUp();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: T.neutral,
+        borderRadius: BorderRadius.circular(T.radiusCard),
       ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              color: Colors.white,
+              width: 120,
+              height: 120,
+              child: Image.asset(image, fit: BoxFit.contain),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Next up', style: T.smallCaps),
+                const SizedBox(height: 4),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(subtitle, style: T.body),
+              ],
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () => _addRestTime(15),
+            icon: const Icon(Icons.add, size: 16),
+            label: const Text('15 s'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Exercise picture on a neutral background, whole image visible
+  /// (fix.md #11): BoxFit.contain, never cover, so no feet get cut off.
+  Widget _exerciseImage(String path, {double height = 300}) {
+    return Container(
+      height: height,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: T.neutral,
+        borderRadius: BorderRadius.circular(T.radiusCard),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(T.radiusCard),
+        child: Image.asset(path, fit: BoxFit.contain),
+      ),
+    );
+  }
+
+  /// 1 ⇄ 2 tempo animation (fix.md #19): each half of the two-panel
+  /// image, cross-faded every 1.5 s. The half is shown via Align's
+  /// widthFactor under loose constraints (Center), so exactly one
+  /// panel is visible at a time.
+  Widget _animatedPanels() {
+    return Container(
+      height: 360,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: T.neutral,
+        borderRadius: BorderRadius.circular(T.radiusCard),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(T.radiusCard),
+        child: AnimatedCrossFade(
+          firstChild: _halfImage(_displayImage, false),
+          secondChild: _halfImage(_displayImage, true),
+          crossFadeState: _animShowSecond
+              ? CrossFadeState.showSecond
+              : CrossFadeState.showFirst,
+          duration: const Duration(milliseconds: 500),
+        ),
+      ),
+    );
+  }
+
+  Widget _halfImage(String path, bool second) {
+    return Center(
+      child: ClipRect(
+        child: Align(
+          alignment: second ? Alignment.centerRight : Alignment.centerLeft,
+          widthFactor: 0.5,
+          child: Image.asset(path, height: 360, fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
+
+  /// Timer ring, big enough to read from the mat (fix.md #23, #27):
+  /// 220 px with 56 px digits and a Pause / Resume button under it.
+  Widget _countdownRing(int remaining, int total) {
+    const size = 220.0;
+    final value = total > 0 ? remaining / total : 0.0;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: size,
+          height: size,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: size,
+                height: size,
+                child: CircularProgressIndicator(
+                  value: value,
+                  strokeWidth: 10,
+                  backgroundColor: const Color(0xFFE5E5E5),
+                  valueColor: const AlwaysStoppedAnimation<Color>(T.blue),
+                ),
+              ),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${remaining}s',
+                    style: const TextStyle(
+                      fontSize: 56,
+                      fontWeight: FontWeight.w800,
+                      color: T.ink,
+                    ),
+                  ),
+                  const Text('remaining', style: T.body),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (_endTime != null || _paused)
+          TextButton(
+            onPressed: _paused ? _resume : _pause,
+            child: Text(_paused ? 'Resume' : 'Pause'),
+          ),
+      ],
     );
   }
 }

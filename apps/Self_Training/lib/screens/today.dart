@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data.dart';
 import '../main.dart';
 import '../store.dart';
+import '../widgets/week_carousel.dart';
 import 'workout.dart';
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -45,6 +46,15 @@ class TodayScreen extends StatelessWidget {
             const SizedBox(height: 20),
             if (store.startDate == null) ...[
               _buildStartCard(context),
+              // First screen was half empty (fix.md #12): show what's
+              // coming — the same "This week" carousel as Plan.
+              const SizedBox(height: 28),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: T.sidePadding),
+                child: Text('This week', style: T.sectionTitle),
+              ),
+              const SizedBox(height: 16),
+              WeekCarousel(store: store),
             ] else if (day > 30) ...[
               _buildCompleteCard(context),
             ] else ...[
@@ -264,7 +274,7 @@ class TodayScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 84,
+                  width: 96,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -278,6 +288,9 @@ class TodayScreen extends StatelessWidget {
                       ),
                       Text(
                         '${_weekdays[now.weekday - 1]} · ${_dateLabel(now)}',
+                        maxLines: 1,
+                        softWrap: false,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 13,
                           color: T.limeMuted,
@@ -370,13 +383,16 @@ class TodayScreen extends StatelessWidget {
   Widget _buildTwoUpRow(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: T.sidePadding),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: _buildWaterCard(context)),
-          const SizedBox(width: T.cardGap),
-          Expanded(child: _buildCaloriesCard()),
-        ],
+      // Same height for both cards (fix.md #7).
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _buildWaterCard(context)),
+            const SizedBox(width: T.cardGap),
+            Expanded(child: _buildCaloriesCard()),
+          ],
+        ),
       ),
     );
   }
@@ -474,7 +490,7 @@ class TodayScreen extends StatelessWidget {
             '$protein / 130 g protein',
             style: const TextStyle(fontSize: 14, color: Color(0xFF3D4E6B)),
           ),
-          const SizedBox(height: 16),
+          const Spacer(),
           Align(
             alignment: Alignment.bottomRight,
             child: T.progressRing(
@@ -488,7 +504,9 @@ class TodayScreen extends StatelessWidget {
   }
 
   Widget _buildProgramCard(BuildContext context, int day) {
-    final daysLeft = (30 - day).clamp(0, 30);
+    // Count today as left until it's finished (fix.md #15): Day 1 with
+    // 0 days done is "30 days left", not 29.
+    final daysLeft = 30 - store.finishedCount;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: T.sidePadding),
       child: Container(
@@ -521,6 +539,17 @@ class TodayScreen extends StatelessWidget {
               style: T.body,
             ),
             const SizedBox(height: 14),
+            // Plain coloured segments, no numbers in the bar (fix.md #1):
+            // at ~9 px wide the day numbers wrapped into two lines.
+            Text(
+              'Day $day',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: T.muted,
+              ),
+            ),
+            const SizedBox(height: 6),
             Row(
               children: List.generate(30, (i) {
                 final d = i + 1;
@@ -546,16 +575,6 @@ class TodayScreen extends StatelessWidget {
                                 color: const Color(0xFFE5E5E5),
                                 width: 1,
                               ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          '$d',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: isDone ? Colors.white : T.grey,
-                          ),
-                        ),
                       ),
                     ),
                   ),

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,7 +64,7 @@ void main() {
       await _pumpApp(tester, store);
 
       expect(find.text('30-Day Program'), findsOneWidget);
-      expect(find.text('29 days left'), findsOneWidget);
+      expect(find.text('30 days left'), findsOneWidget);
     });
   });
 
@@ -73,7 +75,7 @@ void main() {
 
       await _ensureVisibleAndTap(tester, find.text('Plan'));
       expect(find.text('This week'), findsOneWidget);
-      expect(find.text('Session A · Push + Core'), findsOneWidget);
+      expect(find.text('Push + Core'), findsOneWidget);
       for (final group in muscleGroups) {
         expect(find.text(group), findsWidgets);
       }
@@ -114,6 +116,26 @@ void main() {
 
       await _ensureVisibleAndTap(tester, find.text('Skip rest'));
       expect(find.text('Set 2 of 3 · 8 incline'), findsOneWidget);
+    });
+
+    testWidgets('Done set never unticks a set done before reopening', (
+      tester,
+    ) async {
+      // fix.md #16: re-opening a workout must not un-tick a finished set.
+      final store = await _freshStore();
+      await store.start();
+      await store.setDone(1, 'pushup', 0, 3);
+      await _pumpApp(tester, store);
+
+      await _ensureVisibleAndTap(
+        tester,
+        find.text('Session A — Push + Core'),
+      );
+      // Resumes at the first not-done set, not back at set 1.
+      expect(find.text('Set 2 of 3 · 8 incline'), findsOneWidget);
+
+      await _ensureVisibleAndTap(tester, find.text('Done set'));
+      expect(store.setsFor(1, 'pushup', 3), [true, true, false]);
     });
 
     testWidgets('low-impact chip swaps the push-up image', (tester) async {
@@ -223,6 +245,10 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // Goldens are generated on Linux; font/image rendering differs on
+    // macOS, so the pixel diffs there are noise (fix.md #13).
+    final bool goldenSkip = !Platform.isLinux;
+
     testWidgets('today before start', (tester) async {
       final store = await _freshStore();
       tester.view.physicalSize = const Size(780, 1688);
@@ -234,7 +260,7 @@ void main() {
         find.byType(Scaffold).first,
         matchesGoldenFile('goldens/today_start_390x844.png'),
       );
-    });
+    }, skip: goldenSkip);
 
     testWidgets('plan screen', (tester) async {
       final store = await _freshStore();
@@ -249,6 +275,6 @@ void main() {
         find.byType(Scaffold).first,
         matchesGoldenFile('goldens/plan_390x844.png'),
       );
-    });
+    }, skip: goldenSkip);
   });
 }

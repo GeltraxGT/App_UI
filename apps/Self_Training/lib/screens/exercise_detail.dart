@@ -68,12 +68,21 @@ class ExerciseDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(T.radiusCard),
-                child: Image.asset(
-                  exercise.image,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
+              Container(
+                height: 300,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: T.neutral,
+                  borderRadius: BorderRadius.circular(T.radiusCard),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(T.radiusCard),
+                  // Whole picture visible (fix.md #11): contain, not cover.
+                  child: Image.asset(
+                    exercise.image,
+                    width: double.infinity,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

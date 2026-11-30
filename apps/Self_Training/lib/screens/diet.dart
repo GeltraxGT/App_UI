@@ -476,8 +476,11 @@ class _MealIdeaCard extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               Image.asset(
-                'assets/images/covers/cover_diet.png',
+                // One photo per meal now (fix.md #3), plate above the
+                // text gradient.
+                meal.image,
                 fit: BoxFit.cover,
+                alignment: const Alignment(0, -0.2),
               ),
               Container(
                 decoration: const BoxDecoration(

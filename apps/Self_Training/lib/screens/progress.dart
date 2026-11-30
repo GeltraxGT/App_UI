@@ -87,13 +87,16 @@ class _ProgressScreenState extends State<ProgressScreen> {
             const SizedBox(height: 20),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: T.sidePadding),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _weightCard(latest, progress)),
-                  const SizedBox(width: T.cardGap),
-                  Expanded(child: _streakCard()),
-                ],
+              // Same height for both cards (fix.md #7).
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _weightCard(latest, progress)),
+                    const SizedBox(width: T.cardGap),
+                    Expanded(child: _streakCard()),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 28),
@@ -163,42 +166,128 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Widget _weightCard(double latest, double progress) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [T.blueLight, T.blueMid],
+    // Tapping the card logs a weight (fix.md #14): the entry field
+    // used to sit far down the page and the scale icon did nothing.
+    return InkWell(
+      onTap: () => _showWeightSheet(context),
+      borderRadius: BorderRadius.circular(T.radiusBig),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [T.blueLight, T.blueMid],
+          ),
+          borderRadius: BorderRadius.circular(T.radiusBig),
         ),
-        borderRadius: BorderRadius.circular(T.radiusBig),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${latest.toStringAsFixed(1)} kg',
-            style: const TextStyle(
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1F2A44),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${latest.toStringAsFixed(1)} kg',
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF1F2A44),
+              ),
             ),
-          ),
-          const Text(
-            'Goal 70 kg',
-            style: TextStyle(fontSize: 14, color: Color(0xFF3D4E6B)),
-          ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.bottomRight,
-            child: T.progressRing(
-              value: progress,
-              icon: Icons.monitor_weight_outlined,
+            const Text(
+              'Goal 70 kg',
+              style: TextStyle(fontSize: 14, color: Color(0xFF3D4E6B)),
             ),
-          ),
-        ],
+            const Text(
+              'Tap to log weight',
+              style: TextStyle(fontSize: 12, color: Color(0xFF3D4E6B)),
+            ),
+            const Spacer(),
+            Align(
+              alignment: Alignment.bottomRight,
+              child: T.progressRing(
+                value: progress,
+                icon: Icons.monitor_weight_outlined,
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  /// Bottom sheet with the weight field (fix.md #14).
+  Future<void> _showWeightSheet(BuildContext context) async {
+    final controller = TextEditingController();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          left: T.sidePadding,
+          right: T.sidePadding,
+          top: 20,
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text("Today's weight", style: T.sectionTitle),
+            const SizedBox(height: 4),
+            const Text(
+              'Weigh yourself at the same time each morning.',
+              style: T.body,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: controller,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                hintText: "Today's weight (kg)",
+                filled: true,
+                fillColor: T.neutral,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            BlackButton(
+              label: 'Log',
+              onTap: () async {
+                if (await _logWeight(controller.text)) {
+                  if (sheetContext.mounted) Navigator.pop(sheetContext);
+                } else if (sheetContext.mounted) {
+                  ScaffoldMessenger.of(sheetContext).showSnackBar(
+                    const SnackBar(content: Text('Enter a weight in kg.')),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+  }
+
+  /// Validates + logs a weight. Returns false when the text is not a
+  /// usable weight. Shared by the log section and the bottom sheet.
+  Future<bool> _logWeight(String text) async {
+    final value = double.tryParse(text.trim());
+    if (value == null || value < 30 || value > 300) return false;
+    await widget.store.logWeight(value);
+    if (mounted) setState(() {});
+    return true;
   }
 
   Widget _streakCard() {
@@ -226,7 +315,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
             '${store.finishedCount} / 30 days done',
             style: const TextStyle(fontSize: 14, color: T.muted),
           ),
-          const SizedBox(height: 16),
+          const Spacer(),
           const Align(
             alignment: Alignment.bottomRight,
             child: Icon(
@@ -420,18 +509,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
             BlackButton(
               label: 'Log',
               onTap: () async {
-                final value = double.tryParse(
-                  _weightController.text.trim(),
-                );
-                if (value == null || value < 30 || value > 300) {
+                if (await _logWeight(_weightController.text)) {
+                  _weightController.clear();
+                } else if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Enter a weight in kg.')),
                   );
-                  return;
                 }
-                await widget.store.logWeight(value);
-                _weightController.clear();
-                if (mounted) setState(() {});
               },
             ),
           ],

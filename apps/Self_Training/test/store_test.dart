@@ -3,6 +3,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:self_training/store.dart';
 
 void main() {
+  test('setDone sets true and never unticks', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = Store();
+    await s.load();
+    await s.start();
+
+    await s.setDone(1, 'squat', 0, 2);
+    expect(s.setsFor(1, 'squat', 2), [true, false]);
+    // Calling it again must NOT toggle the set back off (fix.md #16).
+    await s.setDone(1, 'squat', 0, 2);
+    expect(s.setsFor(1, 'squat', 2), [true, false]);
+
+    await s.setDone(1, 'squat', 1, 2);
+    expect((s.data['days']['1']['done'] as List).contains('squat'), true);
+  });
+
   test('day count, ticks, streak, water persist', () async {
     final start = DateTime.now().subtract(const Duration(days: 4)); // today = Day 5
     SharedPreferences.setMockInitialValues({});

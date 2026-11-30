@@ -68,6 +68,20 @@ class Store extends ChangeNotifier {
     return _save();
   }
 
+  /// Sets one set to done (never toggles). Re-opening a workout must
+  /// never un-tick a finished set (fix.md #16).
+  Future<void> setDone(int day, String exId, int setIndex, int totalSets) {
+    final sets = (_day(day)['sets'] as Map).putIfAbsent(
+      exId,
+      () => List.filled(totalSets, false),
+    ) as List;
+    sets[setIndex] = true;
+    final done = _day(day)['done'] as List;
+    done.remove(exId);
+    if (sets.every((s) => s == true)) done.add(exId);
+    return _save();
+  }
+
   /// Ticks a whole exercise (used from the Today list / detail screen).
   Future<void> tickExercise(int day, String exId) {
     final done = _day(day)['done'] as List;

@@ -181,6 +181,7 @@ const List<Exercise> exercises = [
         'Jump feet wide while arms go overhead. Low-impact: step one foot out at a time.',
     group: 'Cardio',
     lowImpact: 'Step jacks',
+    lowImpactId: 'step_jack',
   ),
   Exercise(
     id: 'mountain_climber',
@@ -189,6 +190,7 @@ const List<Exercise> exercises = [
     cue: 'High plank, drive knees to chest one at a time, hips low.',
     group: 'Cardio',
     lowImpact: 'Slow mountain climbers',
+    lowImpactId: 'slow_mountain_climber',
   ),
   Exercise(
     id: 'high_knees',
@@ -197,6 +199,7 @@ const List<Exercise> exercises = [
     cue: 'Run in place, knees to hip height, pump arms. Low-impact: march.',
     group: 'Cardio',
     lowImpact: 'March with high knees',
+    lowImpactId: 'march',
   ),
   Exercise(
     id: 'burpee',
@@ -206,6 +209,7 @@ const List<Exercise> exercises = [
         'Squat, hands down, step/jump back to plank, (push-up), step/jump in, stand (jump).',
     group: 'Cardio',
     lowImpact: 'Step-back burpee (no jump, no push-up)',
+    lowImpactId: 'step_back_burpee',
   ),
   Exercise(
     id: 'plank_jack',
@@ -215,6 +219,7 @@ const List<Exercise> exercises = [
         'High plank, jump feet wide and back. Low-impact: step one foot out at a time.',
     group: 'Cardio',
     lowImpact: 'Plank step-outs',
+    lowImpactId: 'plank_step_out',
   ),
   Exercise(
     id: 'skater',
@@ -224,6 +229,7 @@ const List<Exercise> exercises = [
         'Leap/step sideways onto one leg, other leg sweeps behind, swing arms.',
     group: 'Cardio',
     lowImpact: 'Skater step',
+    lowImpactId: 'skater_step',
   ),
   Exercise(
     id: 'superman',
@@ -288,6 +294,144 @@ const List<Exercise> exercises = [
     cue: 'Fold forward, walk hands out to plank, walk feet to hands.',
     group: 'Cardio',
   ),
+  // Warm-up moves (not in the library carousels).
+  Exercise(
+    id: 'arm_circles',
+    name: 'Arm circles',
+    muscles: ['Shoulders'],
+    cue:
+        'Arms out to the sides, small circles forward, then back. Loose shoulders.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'good_morning',
+    name: 'Good morning',
+    muscles: ['Hamstrings', 'Lower back'],
+    cue:
+        'Hands behind head, knees soft, hinge at the hips with a flat back, stand tall.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'step_jack',
+    name: 'Step jacks',
+    muscles: ['Full body', 'Cardio'],
+    cue:
+        'Step one foot out at a time, arms rise halfway. No jump — the easy version of a jumping jack.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'hip_circles',
+    name: 'Hip circles',
+    muscles: ['Hips'],
+    cue:
+        'One hand on a wall, swing one leg in slow circles, then the other way. Swap legs.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  // Cool-down stretches (not in the library carousels).
+  Exercise(
+    id: 'stretch_chest_opener',
+    name: 'Chest-opener stretch',
+    muscles: ['Chest', 'Shoulders'],
+    cue:
+        'Hands clasped behind back, lift arms gently, chest open. Breathe out slowly.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'stretch_quad',
+    name: 'Quad stretch',
+    muscles: ['Quads'],
+    cue:
+        'Hold one foot behind you, knee pointing down. Hold a wall for balance.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'stretch_hamstring',
+    name: 'Hamstring fold',
+    muscles: ['Hamstrings'],
+    cue:
+        'One heel forward, toe up, hinge over the straight leg. Feel the back of the thigh.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'stretch_childs_pose',
+    name: 'Child\'s pose',
+    muscles: ['Back'],
+    cue:
+        'Knees wide, sit back on heels, arms forward, forehead to the mat.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'stretch_cobra',
+    name: 'Cobra',
+    muscles: ['Abs', 'Lower back'],
+    cue:
+        'Hands under shoulders, lift the chest, hips stay on the floor.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'stretch_figure4',
+    name: 'Figure-4 glute stretch',
+    muscles: ['Glutes'],
+    cue:
+        'One ankle over the opposite knee, pull the bottom thigh toward you.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  // Low-impact swaps (not in the library carousels).
+  Exercise(
+    id: 'step_back_burpee',
+    name: 'Step-back burpee',
+    muscles: ['Full body'],
+    cue:
+        'Squat, hands down, step back to plank, step in, stand. No jump, no push-up.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'plank_step_out',
+    name: 'Plank step-out',
+    muscles: ['Core', 'Cardio'],
+    cue:
+        'High plank, step one foot out at a time, then back. Hips level.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'skater_step',
+    name: 'Skater step',
+    muscles: ['Legs', 'Balance'],
+    cue:
+        'Step sideways onto one leg, other leg sweeps behind. No jump.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'march',
+    name: 'March',
+    muscles: ['Cardio', 'Hip flexors'],
+    cue:
+        'March in place, knees to hip height, pump arms. The easy version of high knees.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
+  Exercise(
+    id: 'slow_mountain_climber',
+    name: 'Slow mountain climber',
+    muscles: ['Core', 'Cardio'],
+    cue:
+        'High plank, drive one knee to chest slowly, hips level. No bounce.',
+    group: 'Cardio',
+    inLibrary: false,
+  ),
   // Recovery-only moves (not in the library carousels).
   Exercise(
     id: 'walk',
@@ -322,12 +466,24 @@ class WeekPlan {
 }
 
 class SessionItem {
-  const SessionItem(this.exerciseId, this.weeks, {this.isFinisher = false});
+  const SessionItem(
+    this.exerciseId,
+    this.weeks, {
+    this.isFinisher = false,
+    this.weekVariants,
+  });
   final String exerciseId;
   final List<WeekPlan> weeks; // index 0 = week 1 … 3 = week 4
   final bool isFinisher;
 
+  /// Week number → exercise id whose image shows that week's variation
+  /// (fix.md #4). E.g. push-up week 1 is an incline push-up; the base
+  /// name and cue still apply, only the picture changes.
+  final Map<int, String>? weekVariants;
+
   WeekPlan forWeek(int week) => weeks[(week - 1).clamp(0, 3)];
+
+  String? variantForWeek(int week) => weekVariants?[week];
 }
 
 class Session {
@@ -370,12 +526,16 @@ const Session sessionA = Session(
   subtitle: 'Chest, shoulders, triceps, abs',
   cover: 'assets/images/covers/cover_push.png',
   items: [
-    SessionItem('pushup', [
-      WeekPlan(3, '8 incline'),
-      WeekPlan(3, '10 knee / incline'),
-      WeekPlan(4, '8–10 full or knee'),
-      WeekPlan(4, 'max (stop 1 before failure)'),
-    ]),
+    SessionItem(
+      'pushup',
+      [
+        WeekPlan(3, '8 incline'),
+        WeekPlan(3, '10 knee / incline'),
+        WeekPlan(4, '8–10 full or knee'),
+        WeekPlan(4, 'max (stop 1 before failure)'),
+      ],
+      weekVariants: {1: 'incline_pushup', 2: 'incline_pushup'},
+    ),
     SessionItem('pike_pushup', [
       WeekPlan(3, '6'),
       WeekPlan(3, '8'),
@@ -438,12 +598,16 @@ const Session sessionB = Session(
       WeekPlan(4, '12 / leg'),
       WeekPlan(4, '12 / leg + 2 s hold'),
     ]),
-    SessionItem('glute_bridge', [
-      WeekPlan(3, '15'),
-      WeekPlan(3, '20'),
-      WeekPlan(4, '10 / leg single'),
-      WeekPlan(4, '12 / leg single'),
-    ]),
+    SessionItem(
+      'glute_bridge',
+      [
+        WeekPlan(3, '15'),
+        WeekPlan(3, '20'),
+        WeekPlan(4, '10 / leg single'),
+        WeekPlan(4, '12 / leg single'),
+      ],
+      weekVariants: {3: 'single_leg_bridge', 4: 'single_leg_bridge'},
+    ),
     SessionItem('wall_sit', [
       WeekPlan(3, '20 s'),
       WeekPlan(3, '30 s'),
@@ -471,6 +635,8 @@ const Session sessionB = Session(
         WeekPlan(3, '12 jump'),
       ],
       isFinisher: true,
+      // Weeks 1–2 are squat pulses, not jumps — show the squat picture.
+      weekVariants: {1: 'squat', 2: 'squat'},
     ),
   ],
 );
@@ -639,24 +805,32 @@ Session sessionForDay(int day, DateTime startDate) {
   return sessionForWeekday(date.weekday);
 }
 
-/// Warm-up (every training day, ~6 min): name + seconds.
-const List<(String, int)> warmUp = [
-  ('March in place / arm circles', 60),
-  ('Bodyweight good-mornings', 45),
-  ('Slow air squats', 45),
-  ('Inchworm walk-outs', 45),
-  ('Step jacks', 60),
-  ('Hip circles + leg swings', 60),
+/// Warm-up (every training day, ~6 min): exercise id + seconds.
+/// Each move has its own picture and cue (fix.md #20).
+class WarmupMove {
+  const WarmupMove(this.exerciseId, this.seconds);
+  final String exerciseId;
+  final int seconds;
+}
+
+const List<WarmupMove> warmUp = [
+  WarmupMove('arm_circles', 60),
+  WarmupMove('good_morning', 45),
+  WarmupMove('squat', 45),
+  WarmupMove('inchworm', 45),
+  WarmupMove('step_jack', 60),
+  WarmupMove('hip_circles', 60),
 ];
 
-/// Cool-down (every training day, ~5 min): hold each 30–40 s.
+/// Cool-down (every training day, ~5 min): stretch exercise ids.
+/// Hold each 35 s, one at a time, like the warm-up (fix.md #21).
 const List<String> coolDown = [
-  'Chest-opener stretch',
-  'Quad stretch (each leg)',
-  'Hamstring fold',
-  'Child\'s pose',
-  'Cobra',
-  'Figure-4 glute stretch',
+  'stretch_chest_opener',
+  'stretch_quad',
+  'stretch_hamstring',
+  'stretch_childs_pose',
+  'stretch_cobra',
+  'stretch_figure4',
 ];
 
 /// "This week" carousel on the Plan screen.
@@ -696,6 +870,9 @@ class Meal {
   final String nonVeg;
   final int kcal;
   final int protein;
+
+  /// Meal-idea photo (fix.md #3): one flat-lay per meal.
+  String get image => 'assets/images/meals/meal_$id.png';
 }
 
 const List<Meal> meals = [
