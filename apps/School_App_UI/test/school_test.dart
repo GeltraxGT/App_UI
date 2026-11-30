@@ -4,12 +4,19 @@ import 'package:school_app_ui/main.dart';
 
 /// Phone-sized test viewport (390x844 logical, 2x DPR), like the
 /// reference screenshots.
+///
+/// The app opens on the role selector, so this helper opens the Parent
+/// view first; teacher tests use their own helper in teacher_test.dart.
 Future<void> pumpSchoolApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(780, 1688);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(const SchoolApp());
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Open Parent view'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Open Parent view'));
   await tester.pumpAndSettle();
 }
 

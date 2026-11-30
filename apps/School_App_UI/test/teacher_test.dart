@@ -1,0 +1,267 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:school_app_ui/main.dart';
+
+/// Phone-sized test viewport (390x844 logical, 2x DPR), like the
+/// reference screenshots. The app opens on the role selector; this
+/// helper opens the Teacher Portal.
+Future<void> pumpTeacherApp(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(780, 1688);
+  tester.view.devicePixelRatio = 2.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(const SchoolApp());
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Open Teacher Portal'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Open Teacher Portal'));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('Role selector offers Teacher Portal and Parent',
+      (tester) async {
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const SchoolApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose your view'), findsOneWidget);
+    expect(find.text('Teacher Portal'), findsOneWidget);
+    expect(find.text('Parent'), findsOneWidget);
+    expect(find.text('Open Teacher Portal'), findsOneWidget);
+    expect(find.text('Open Parent view'), findsOneWidget);
+
+    await tester.tap(find.text('Open Teacher Portal'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ms. Sharma'), findsOneWidget);
+  });
+
+  testWidgets('Teacher home loads with greeting, stats and quick actions',
+      (tester) async {
+    await pumpTeacherApp(tester);
+
+    expect(find.text('Teacher Portal'), findsOneWidget);
+    expect(find.text('Greenwood Public School'), findsOneWidget);
+    expect(find.text('Good Morning,'), findsOneWidget);
+    expect(find.text('Ms. Sharma'), findsOneWidget);
+    expect(find.text('Class Teacher • VIII-A'), findsOneWidget);
+    expect(find.text('42'), findsOneWidget);
+    expect(find.text('Students'), findsOneWidget);
+    expect(find.text('Pending Tasks'), findsOneWidget);
+    expect(find.text('Quick Actions'), findsOneWidget);
+    expect(find.text('Timetable'), findsOneWidget);
+    expect(find.text('Attendance'), findsOneWidget);
+    expect(find.text('Homework'), findsOneWidget);
+    expect(find.text('Announcements'), findsOneWidget);
+    expect(find.text('Marks'), findsOneWidget);
+    expect(find.text("Today's Classes"), findsOneWidget);
+    expect(find.text('08:30 – 09:15  •  Class VIII-A'), findsOneWidget);
+  });
+
+  testWidgets('Classes tab lists classes and opens Class VIII-A detail',
+      (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Classes').last);
+    await tester.pumpAndSettle();
+    expect(find.text('My Classes'), findsOneWidget);
+    expect(find.text('All Classes'), findsOneWidget);
+    expect(find.text('Class VIII-A'), findsOneWidget);
+    expect(find.text('42 Students'), findsOneWidget);
+    expect(find.text('Class VIII-B'), findsOneWidget);
+    expect(find.text('Class VII-A'), findsOneWidget);
+    expect(find.text('Class VII-B'), findsOneWidget);
+    expect(find.text('Manage Classes'), findsOneWidget);
+
+    await tester.tap(find.text('Class VIII-A'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total Students'), findsOneWidget);
+    expect(find.text('Avg. Attendance'), findsOneWidget);
+    expect(find.text('96%'), findsOneWidget);
+    expect(find.text("Today's Activity"), findsOneWidget);
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Chapter 5 – Exercises'), findsOneWidget);
+    expect(find.text('Given'), findsOneWidget);
+    expect(find.text('Unit Test on Friday'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Manage Classes'), findsOneWidget);
+  });
+
+  testWidgets('Timetable shows Monday schedule', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Timetable'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nov 24 – Nov 30'), findsOneWidget);
+    expect(find.text('Mon'), findsOneWidget);
+    expect(find.text('08:30 – 09:15'), findsOneWidget);
+    expect(find.text('Mathematics'), findsWidgets);
+    expect(find.text('VIII-A'), findsWidgets);
+    expect(find.text('Break'), findsOneWidget);
+    expect(find.text('Class Meeting'), findsOneWidget);
+
+    // Other days have no timetable in this sample.
+    await tester.tap(find.text('Tue'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No timetable listed for Tue'), findsOneWidget);
+  });
+
+  testWidgets('Attendance shows 96% and the history', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Attendance'));
+    await tester.pumpAndSettle();
+    expect(find.text('Class VIII-A'), findsOneWidget);
+    expect(find.text('Mon, Nov 24'), findsOneWidget);
+    expect(find.text('96%'), findsWidgets);
+    expect(find.text('Mark Attendance'), findsOneWidget);
+    expect(find.text('Attendance History'), findsOneWidget);
+    expect(find.text('Nov 21 (Fri)'), findsOneWidget);
+    expect(find.text('98%'), findsOneWidget);
+    expect(find.text('Nov 18 (Tue)'), findsOneWidget);
+    expect(find.text('94%'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Ms. Sharma'), findsOneWidget);
+  });
+
+  testWidgets('Homework lists the three assignments', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Homework'));
+    await tester.pumpAndSettle();
+    expect(find.text('Assigned'), findsOneWidget);
+    expect(find.text('Chapter 5 – Exercises'), findsOneWidget);
+    expect(find.text('Practice Set – Algebra'), findsOneWidget);
+    expect(find.text('Revision Worksheet'), findsOneWidget);
+    expect(find.text('Due: Nov 26'), findsWidgets);
+    expect(find.text('Due: Nov 27'), findsOneWidget);
+    expect(find.text('Assign Homework'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Ms. Sharma'), findsOneWidget);
+  });
+
+  testWidgets('Marks shows the five subject averages', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Marks'));
+    await tester.pumpAndSettle();
+    expect(find.text('Marks & Results'), findsOneWidget);
+    expect(find.text('Unit Test 1'), findsOneWidget);
+    expect(find.text('Mathematics'), findsOneWidget);
+    expect(find.text('82%'), findsOneWidget);
+    expect(find.text('Science'), findsOneWidget);
+    expect(find.text('78%'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('88%'), findsOneWidget);
+    expect(find.text('Social Science'), findsOneWidget);
+    expect(find.text('76%'), findsOneWidget);
+    expect(find.text('Computer'), findsOneWidget);
+    expect(find.text('92%'), findsOneWidget);
+    expect(find.text('Enter Marks'), findsOneWidget);
+    expect(find.text('Generate Report'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Ms. Sharma'), findsOneWidget);
+  });
+
+  testWidgets('Communication tab lists message threads', (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Communication'));
+    await tester.pumpAndSettle();
+    expect(find.text('Class VIII-A (42)'), findsOneWidget);
+    expect(find.text('Riya Mehta'), findsOneWidget);
+    expect(find.text('Parent – Aarav S.'), findsOneWidget);
+    expect(find.text('Teaching Staff'), findsOneWidget);
+    expect(find.text('10:24 AM'), findsOneWidget);
+
+    await tester.tap(find.text('Riya Mehta'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('can I submit'), findsWidgets);
+  });
+
+  testWidgets('Announcements lists the three published notices',
+      (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Announcements'));
+    await tester.pumpAndSettle();
+    expect(find.text('Published'), findsOneWidget);
+    expect(find.text('Unit Test on Friday'), findsOneWidget);
+    expect(find.text('Science Exhibition'), findsOneWidget);
+    expect(find.text('PTM – 30 Nov'), findsOneWidget);
+    expect(find.text('New Announcement'), findsOneWidget);
+
+    await tester.tap(find.text('Drafts'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No draft announcements'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Ms. Sharma'), findsOneWidget);
+  });
+
+  testWidgets('Academics hub links the four academic screens',
+      (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('Academics'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ms. Sharma • Class VIII-A'), findsOneWidget);
+    expect(find.text('Timetable'), findsOneWidget);
+    expect(find.text('Attendance'), findsOneWidget);
+    expect(find.text('Homework'), findsOneWidget);
+    expect(find.text('Marks & Results'), findsOneWidget);
+
+    await tester.tap(find.text('Timetable'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nov 24 – Nov 30'), findsOneWidget);
+  });
+
+  testWidgets('More tab lists rows and switches to Parent view',
+      (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lesson Plans'), findsOneWidget);
+    expect(find.text('Study Material'), findsOneWidget);
+    expect(find.text('Leave & Requests'), findsOneWidget);
+    expect(find.text('Calendar'), findsOneWidget);
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Switch to Parent view'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Switch to Parent view'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Switch to Parent view'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose your view'), findsOneWidget);
+  });
+
+  testWidgets('Swap button on teacher home returns to role selector',
+      (tester) async {
+    await pumpTeacherApp(tester);
+
+    await tester.tap(find.byIcon(Icons.swap_horiz));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose your view'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Open Parent view'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open Parent view'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mrs. Singh'), findsOneWidget);
+  });
+}

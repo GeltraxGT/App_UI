@@ -63,6 +63,7 @@ flutter:
     - assets/images/girl_reading.webp
     - assets/images/girl_portrait.webp
     - assets/images/books_stack.webp
+    - assets/images/teacher_portrait.jpg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
