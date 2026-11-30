@@ -12,6 +12,9 @@ Collection of app UIs, under `GeltraxGT/App_UI`.
 
 School_App_UI lives in `apps/School_App_UI/`.
 
+Self_Training lives in `apps/Self_Training/` — 30-day bodyweight plan
+app built from its `exercise.md` spec (2026-11-30, not pushed yet).
+
 ## Skills — workspace-local only
 
 Skills installed for this workspace live **only** here, in
