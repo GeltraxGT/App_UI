@@ -137,5 +137,5 @@ the new screens live in `lib/screens/`.
 Verified: `flutter analyze` 0 issues, `flutter test` 118/118 green
 (39 existing + 67 new screen tests + 12 wiring tests; 2 goldens
 regenerated and visually checked at 390×844), `flutter build web`
-succeeds. Live look on a real phone is still unverified. Not pushed
-to GitHub.
+succeeds. Live look on a real phone is still unverified. Pushed to
+GitHub (remote main `5765968`).
