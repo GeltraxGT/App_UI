@@ -2,6 +2,54 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import 'screens/auth_screens.dart';
+import 'screens/parent_academics_extra.dart';
+import 'screens/parent_fees.dart';
+import 'screens/parent_helpdesk.dart';
+import 'screens/parent_homework.dart';
+import 'screens/parent_notifications.dart';
+import 'screens/parent_profile.dart';
+import 'screens/parent_results.dart';
+import 'screens/parent_services.dart';
+import 'screens/teacher_fees_photos.dart';
+import 'screens/teacher_more_extra.dart';
+import 'shared.dart';
+
+/// Navigator key for the auth flow, so sign-in / sign-out can replace the
+/// whole stack without depending on a context that may be unmounted.
+final _appNavigatorKey = GlobalKey<NavigatorState>();
+
+/// The login screen with its callbacks wired to the app navigator.
+Widget _buildLoginScreen() {
+  return LoginScreen(
+    onSignedIn: (_) {
+      _appNavigatorKey.currentState?.pushReplacement(
+        MaterialPageRoute<void>(builder: (_) => const RoleSelectScreen()),
+      );
+    },
+    onForgotPassword: () {
+      _appNavigatorKey.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChangePasswordScreen(
+            onUpdated: () {
+              _appNavigatorKey.currentState?.pop();
+            },
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// Sign out from anywhere in the app: back to the login screen, clearing
+/// the stack behind it.
+void signOutToLogin() {
+  _appNavigatorKey.currentState?.pushAndRemoveUntil(
+    MaterialPageRoute<void>(builder: (_) => _buildLoginScreen()),
+    (_) => false,
+  );
+}
+
 void main() {
   runApp(const SchoolApp());
 }
@@ -71,35 +119,18 @@ class SchoolApp extends StatelessWidget {
           elevation: 8,
         ),
       ),
-      home: const RoleSelectScreen(),
+      home: SplashScreen(
+        onFinished: () {
+          _appNavigatorKey.currentState?.pushReplacement(
+            MaterialPageRoute<void>(builder: (_) => _buildLoginScreen()),
+          );
+        },
+      ),
+      navigatorKey: _appNavigatorKey,
     );
   }
 }
 
-class AppColors {
-  static const paper = Color(0xFFFBF6EC);
-  static const card = Color(0xFFFFFFFF);
-  static const ink = Color(0xFF2B2620);
-  static const muted = Color(0xFF8A7F70);
-  static const sage = Color(0xFF7A9B76);
-  static const sageDark = Color(0xFF5F7F5B);
-  static const sageSoft = Color(0xFFE7EFE3);
-  static const amber = Color(0xFFD99A2B);
-  static const amberSoft = Color(0xFFFBF0D3);
-  static const rose = Color(0xFFD96C4F);
-  static const roseSoft = Color(0xFFFBE3DC);
-  static const blue = Color(0xFF5B7DB8);
-  static const blueSoft = Color(0xFFE3EBF7);
-  static const teal = Color(0xFF4E9A8F);
-  static const tealSoft = Color(0xFFDFF0EC);
-  static const violet = Color(0xFF7C6BB5);
-  static const violetSoft = Color(0xFFEDE7F6);
-  static const pink = Color(0xFFC96A8B);
-  static const pinkSoft = Color(0xFFFBE7EF);
-  static const line = Color(0xFFE5DCCB);
-}
-
-typedef PushPage = void Function(Widget page);
 
 /// The 5-tab shell. School tab opens More Services.
 class HomeShell extends StatefulWidget {
@@ -159,18 +190,6 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// Small tinted icon tile used in rows and grids.
-Widget iconTile(IconData icon, Color color, Color bg, {double size = 48}) {
-  return Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: bg,
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Icon(icon, color: color, size: 24),
-  );
-}
 
 /// Liquid-glass surface: frosted blur, translucent tint and a light rim.
 class LiquidGlass extends StatelessWidget {
@@ -219,312 +238,6 @@ class LiquidGlass extends StatelessWidget {
   }
 }
 
-/// A white card row: leading widget, title + subtitle, chevron. Taps open
-/// the matching screen.
-class RowCard extends StatelessWidget {
-  const RowCard({
-    super.key,
-    required this.leading,
-    required this.title,
-    required this.subtitle,
-    this.onTap,
-  });
-
-  final Widget leading;
-  final String title;
-  final String subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                leading,
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.chevron_right, color: AppColors.muted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Rounded filter chips (All / Teachers / School, ...).
-class FilterChips extends StatelessWidget {
-  const FilterChips({
-    super.key,
-    required this.options,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final List<String> options;
-  final String selected;
-  final ValueChanged<String> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      children: options.map((option) {
-        final isSelected = option == selected;
-        return ChoiceChip(
-          label: Text(option),
-          selected: isSelected,
-          onSelected: (_) => onSelected(option),
-          selectedColor: AppColors.sage,
-          backgroundColor: AppColors.card,
-          labelStyle: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : AppColors.ink,
-          ),
-          side: BorderSide(color: isSelected ? AppColors.sage : AppColors.line),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          showCheckmark: false,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        );
-      }).toList(),
-    );
-  }
-}
-
-/// Detail page for rows that have no dedicated screen yet. Shows only the
-/// title and subtitle from the reference — no invented data.
-class SimpleDetailScreen extends StatelessWidget {
-  const SimpleDetailScreen({
-    super.key,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            subtitle,
-            style: const TextStyle(fontSize: 15, color: AppColors.muted),
-          ),
-          const SizedBox(height: 20),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.sageSoft,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.info_outline, color: AppColors.sageDark),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    subtitle,
-                    style: const TextStyle(fontSize: 14, color: AppColors.ink),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          ..._rows(),
-        ],
-      ),
-    );
-  }
-
-  // Mock list rows so each screen shows what real data would look like.
-  // ponytail: static mock map, swap for real data when the API exists.
-  static const Map<String, List<List<String>>> _mockData = {
-    'Homework': [
-      ['Maths — Chapter 7 exercises', 'Due 2 Dec'],
-      ['English — Essay on "My Hero"', 'Due 3 Dec'],
-      ['Science — Lab report: Light', 'Submitted'],
-    ],
-    'Study Material': [
-      ['Maths — Algebra notes (PDF)', '2.1 MB'],
-      ['Science — Light chapter slides', '4.8 MB'],
-      ['Hindi — Vyakaran worksheet', '0.6 MB'],
-    ],
-    'Syllabus': [
-      ['Maths — Algebra, Geometry', 'Term 2'],
-      ['Science — Light, Electricity', 'Term 2'],
-      ['English — Grammar, Literature', 'Term 2'],
-    ],
-    'Progress Report': [
-      ['Term 1 — Overall', '86%'],
-      ['Term 1 — Class rank', '4 of 42'],
-      ['Attendance this term', '94%'],
-    ],
-    'Events': [
-      ['Annual Sports Day', '5 Dec, 9 AM'],
-      ['Science Fair', '12 Dec, 10 AM'],
-      ['PTM', '30 Nov, 9 AM – 1 PM'],
-    ],
-    'Transport': [
-      ['Bus 12 — Sector 21 route', 'Arrives 7:20 AM'],
-      ['Driver: Ramesh Kumar', '+91 98xxx xx210'],
-      ['Current bus status', 'On route'],
-    ],
-    'Library': [
-      ['Wings of Fire', 'Due 1 Dec'],
-      ['The Jungle Book', 'Returned 22 Nov'],
-    ],
-    'Health': [
-      ['Last checkup', '10 Nov'],
-      ['Vaccinations', 'Up to date'],
-      ['Allergies', 'None recorded'],
-    ],
-    'Certificates': [
-      ['Bonafide certificate', 'Ready'],
-      ['ID card', 'Valid till Mar 2027'],
-      ['Transfer certificate', 'Not requested'],
-    ],
-    'Leave Request': [
-      ['Sick leave — 18 Nov', 'Approved'],
-      ['Family function — 2 Dec', 'Pending'],
-    ],
-    'Leave & Requests': [
-      ['Sick leave — 18 Nov', 'Approved'],
-      ['Family function — 2 Dec', 'Pending'],
-    ],
-    'Calendar': [
-      ['Annual Sports Day', '5 Dec, 9 AM'],
-      ['Science Fair', '12 Dec, 10 AM'],
-      ['Winter break begins', '24 Dec'],
-    ],
-    'Gallery': [
-      ['Sports Day 2026', '48 photos'],
-      ['Diwali celebration', '32 photos'],
-    ],
-    'Feedback': [
-      ['Canteen menu', 'Sent 15 Nov'],
-      ['Bus timing', 'Reviewed'],
-    ],
-    'My Children': [
-      ['Riya Singh — Class 8, Section A', 'Linked'],
-    ],
-    'Notifications': [
-      ['Fee reminder — Term 2', '2 h ago'],
-      ['Attendance marked: Present', 'Today'],
-      ['Winter uniform notice', '22 Nov'],
-    ],
-    'Documents': [
-      ['Student ID card', 'PDF'],
-      ['Fee receipt — Oct 2026', 'PDF'],
-      ['Report card — Term 1', 'PDF'],
-    ],
-    'App Settings': [
-      ['Language', 'English'],
-      ['Theme', 'Light'],
-      ['Notifications', 'On'],
-    ],
-    'Help & Support': [
-      ['Call the school office', '+91 11 xxxx xxxx'],
-      ['Email support', 'help@school.example'],
-    ],
-  };
-
-  List<Widget> _rows() {
-    final rows = _mockData[title] ?? const <List<String>>[];
-    return [
-      for (final row in rows)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    row[0],
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  row[1],
-                  style: const TextStyle(fontSize: 14, color: AppColors.muted),
-                ),
-              ],
-            ),
-          ),
-        ),
-    ];
-  }
-}
 
 /// Rounded hero image used at the top of several screens.
 Widget heroImage(
@@ -544,7 +257,6 @@ Widget heroImage(
   );
 }
 
-const double sidePadding = 20;
 
 /// Screen 1 — Home. Greeting, hero illustration, student card, 9 quick
 /// actions. Tiles open the matching screen; Grades / Messages / Events /
@@ -762,12 +474,7 @@ class HomeScreen extends StatelessWidget {
                   color: AppColors.rose,
                   bg: AppColors.roseSoft,
                   label: 'Homework',
-                  onTap: () => onPush(
-                    const SimpleDetailScreen(
-                      title: 'Homework',
-                      subtitle: 'Assignments from teachers',
-                    ),
-                  ),
+                  onTap: () => onPush(const HomeworkScreen()),
                 ),
                 _QuickAction(
                   icon: Icons.calendar_month_outlined,
@@ -877,10 +584,6 @@ class AcademicsScreen extends StatelessWidget {
 
   final PushPage onPush;
 
-  void _open(String title, String subtitle) {
-    onPush(SimpleDetailScreen(title: title, subtitle: subtitle));
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -926,8 +629,7 @@ class AcademicsScreen extends StatelessWidget {
               ),
               title: 'Grades & Results',
               subtitle: 'View test, exam and term results',
-              onTap: () =>
-                  _open('Grades & Results', 'View test, exam and term results'),
+              onTap: () => onPush(const ResultsScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -937,7 +639,7 @@ class AcademicsScreen extends StatelessWidget {
               ),
               title: 'Homework',
               subtitle: 'Assignments from teachers',
-              onTap: () => _open('Homework', 'Assignments from teachers'),
+              onTap: () => onPush(const HomeworkScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -947,7 +649,7 @@ class AcademicsScreen extends StatelessWidget {
               ),
               title: 'Study Material',
               subtitle: 'Notes, resources and PDFs',
-              onTap: () => _open('Study Material', 'Notes, resources and PDFs'),
+              onTap: () => onPush(const ParentStudyMaterialScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -957,7 +659,7 @@ class AcademicsScreen extends StatelessWidget {
               ),
               title: 'Syllabus',
               subtitle: 'Subject-wise syllabus',
-              onTap: () => _open('Syllabus', 'Subject-wise syllabus'),
+              onTap: () => onPush(const SyllabusScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -967,8 +669,7 @@ class AcademicsScreen extends StatelessWidget {
               ),
               title: 'Progress Report',
               subtitle: 'Overall academic performance',
-              onTap: () =>
-                  _open('Progress Report', 'Overall academic performance'),
+              onTap: () => onPush(const ProgressReportScreen()),
             ),
             const SizedBox(height: 16),
           ],
@@ -1412,12 +1113,18 @@ class FeesScreen extends StatelessWidget {
                 ),
                 ElevatedButton(
                   onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Online payment is not part of this UI sample.',
-                        ),
-                      ),
+                    showMockPaymentSheet(
+                      context,
+                      amount: 8500,
+                      onPaid: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Payment of ₹8,500 successful (demo)',
+                            ),
+                          ),
+                        );
+                      },
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -1460,10 +1167,7 @@ class FeesScreen extends StatelessWidget {
               subtitle: 'Breakdown of charges',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const SimpleDetailScreen(
-                    title: 'Fee Summary',
-                    subtitle: 'Breakdown of charges',
-                  ),
+                  builder: (_) => const FeeSummaryScreen(),
                 ),
               ),
             ),
@@ -1477,10 +1181,7 @@ class FeesScreen extends StatelessWidget {
               subtitle: 'Past payments & receipts',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const SimpleDetailScreen(
-                    title: 'Payment History',
-                    subtitle: 'Past payments & receipts',
-                  ),
+                  builder: (_) => const PaymentHistoryScreen(),
                 ),
               ),
             ),
@@ -1494,10 +1195,7 @@ class FeesScreen extends StatelessWidget {
               subtitle: 'PDF receipts',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const SimpleDetailScreen(
-                    title: 'Download Receipt',
-                    subtitle: 'PDF receipts',
-                  ),
+                  builder: (_) => const ReceiptsScreen(),
                 ),
               ),
             ),
@@ -1511,10 +1209,7 @@ class FeesScreen extends StatelessWidget {
               subtitle: 'Due dates & reminders',
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => const SimpleDetailScreen(
-                    title: 'Fee Calendar',
-                    subtitle: 'Due dates & reminders',
-                  ),
+                  builder: (_) => const FeeCalendarScreen(),
                 ),
               ),
             ),
@@ -1821,9 +1516,11 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 subtitle: '${notice.body} • ${notice.time}',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => SimpleDetailScreen(
+                    builder: (_) => NoticeDetailScreen(
                       title: notice.title,
-                      subtitle: notice.body,
+                      body: notice.body,
+                      time: notice.time,
+                      icon: notice.icon,
                     ),
                   ),
                 ),
@@ -2183,10 +1880,6 @@ class MoreServicesScreen extends StatelessWidget {
 
   final PushPage onPush;
 
-  void _open(String title, String subtitle) {
-    onPush(SimpleDetailScreen(title: title, subtitle: subtitle));
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -2221,7 +1914,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.amberSoft,
                   title: 'Events',
                   subtitle: 'School events & activities',
-                  onTap: () => _open('Events', 'School events & activities'),
+                  onTap: () => onPush(const EventsScreen()),
                 ),
                 _ServiceTile(
                   icon: Icons.directions_bus_outlined,
@@ -2229,7 +1922,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.blueSoft,
                   title: 'Transport',
                   subtitle: 'Bus routes & tracking',
-                  onTap: () => _open('Transport', 'Bus routes & tracking'),
+                  onTap: () => onPush(const TransportScreen()),
                 ),
                 _ServiceTile(
                   icon: Icons.local_library_outlined,
@@ -2237,7 +1930,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.tealSoft,
                   title: 'Library',
                   subtitle: 'Issue & return books',
-                  onTap: () => _open('Library', 'Issue & return books'),
+                  onTap: () => onPush(const LibraryScreen()),
                 ),
                 _ServiceTile(
                   icon: Icons.favorite_outline,
@@ -2245,7 +1938,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.roseSoft,
                   title: 'Health',
                   subtitle: 'Medical records & updates',
-                  onTap: () => _open('Health', 'Medical records & updates'),
+                  onTap: () => onPush(const HealthScreen()),
                 ),
                 _ServiceTile(
                   icon: Icons.workspace_premium_outlined,
@@ -2253,7 +1946,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.violetSoft,
                   title: 'Certificates',
                   subtitle: 'TC, Bonafide, ID card',
-                  onTap: () => _open('Certificates', 'TC, Bonafide, ID card'),
+                  onTap: () => onPush(const CertificatesScreen()),
                 ),
                 _ServiceTile(
                   icon: Icons.event_note_outlined,
@@ -2261,7 +1954,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.amberSoft,
                   title: 'Leave Request',
                   subtitle: 'Apply for leave online',
-                  onTap: () => _open('Leave Request', 'Apply for leave online'),
+                  onTap: () => onPush(const LeaveRequestScreen()),
                 ),
                 _ServiceTile(
                   icon: Icons.image_outlined,
@@ -2269,7 +1962,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.blueSoft,
                   title: 'Gallery',
                   subtitle: 'School photos & albums',
-                  onTap: () => _open('Gallery', 'School photos & albums'),
+                  onTap: () => onPush(const GalleryScreen()),
                 ),
                 _ServiceTile(
                   icon: Icons.feedback_outlined,
@@ -2277,7 +1970,7 @@ class MoreServicesScreen extends StatelessWidget {
                   bg: AppColors.tealSoft,
                   title: 'Feedback',
                   subtitle: 'Share your suggestions',
-                  onTap: () => _open('Feedback', 'Share your suggestions'),
+                  onTap: () => onPush(const FeedbackScreen()),
                 ),
               ],
             ),
@@ -2369,10 +2062,6 @@ class ProfileScreen extends StatelessWidget {
 
   final PushPage onPush;
 
-  void _open(String title, String subtitle) {
-    onPush(SimpleDetailScreen(title: title, subtitle: subtitle));
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -2452,7 +2141,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               title: 'My Children',
               subtitle: 'Manage linked students',
-              onTap: () => _open('My Children', 'Manage linked students'),
+              onTap: () => onPush(const MyChildrenScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -2462,8 +2151,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               title: 'Notifications',
               subtitle: 'Attendance, fees, announcements',
-              onTap: () =>
-                  _open('Notifications', 'Attendance, fees, announcements'),
+              onTap: () => onPush(const NotificationsScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -2473,8 +2161,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               title: 'Documents',
               subtitle: 'ID card, receipts, certificates',
-              onTap: () =>
-                  _open('Documents', 'ID card, receipts, certificates'),
+              onTap: () => onPush(const DocumentsScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -2484,7 +2171,16 @@ class ProfileScreen extends StatelessWidget {
               ),
               title: 'App Settings',
               subtitle: 'Language, theme, privacy',
-              onTap: () => _open('App Settings', 'Language, theme, privacy'),
+              onTap: () => onPush(
+                AppSettingsScreen(
+                  onChangePassword: () => onPush(
+                    ChangePasswordScreen(
+                      onUpdated: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  onHelpDesk: () => onPush(const HelpDeskScreen()),
+                ),
+              ),
             ),
             RowCard(
               leading: iconTile(
@@ -2494,8 +2190,7 @@ class ProfileScreen extends StatelessWidget {
               ),
               title: 'Help & Support',
               subtitle: 'Get help or contact school',
-              onTap: () =>
-                  _open('Help & Support', 'Get help or contact school'),
+              onTap: () => onPush(const HelpDeskScreen()),
             ),
             const SizedBox(height: 16),
           ],
@@ -2515,526 +2210,6 @@ class ProfileScreen extends StatelessWidget {
 /// buttons and selected tab) instead of the parent's sage green.
 /// ---------------------------------------------------------------------------
 
-class TeacherColors {
-  static const brown = Color(0xFF8B5E34);
-  static const brownDark = Color(0xFF7A4E26);
-  static const brownSoft = Color(0xFFF3E8D8);
-  static const green = Color(0xFF4C9A52);
-  static const greenSoft = Color(0xFFE3F2E4);
-}
-
-/// Shared mock data for the teacher screens, so every screen shows the
-/// same students, classes, timetable and attendance numbers.
-class TeacherData {
-  /// Class VIII-A roster, roll order. Riya Mehta is roll 12 and
-  /// Aarav Sharma roll 4, matching the earlier mock rows.
-  static const List<(int, String)> students = [
-    (1, 'Kabir Singh'),
-    (2, 'Ananya Patel'),
-    (3, 'Vihaan Gupta'),
-    (4, 'Aarav Sharma'),
-    (5, 'Diya Verma'),
-    (6, 'Arjun Nair'),
-    (7, 'Ishita Joshi'),
-    (8, 'Rohan Khanna'),
-    (9, 'Sneha Iyer'),
-    (10, 'Aditya Rao'),
-    (11, 'Dev Malhotra'),
-    (12, 'Riya Mehta'),
-    (13, 'Zara Khan'),
-    (14, 'Yash Thakur'),
-    (15, 'Naina Agarwal'),
-    (16, 'Reyansh Bose'),
-    (17, 'Tanvi Reddy'),
-    (18, 'Ayaan Sheikh'),
-    (19, 'Priya Menon'),
-    (20, 'Kian Das'),
-    (21, 'Anika Choudhury'),
-    (22, 'Vivaan Saxena'),
-    (23, 'Sara Ali'),
-    (24, 'Advik Pillai'),
-    (25, 'Meera Nambiar'),
-    (26, 'Neil Bhatt'),
-    (27, 'Kavya Sinha'),
-    (28, 'Arnav Kulkarni'),
-    (29, 'Ira Desai'),
-    (30, 'Dhruv Mishra'),
-    (31, 'Anaya Ghosh'),
-    (32, 'Sameer Qureshi'),
-    (33, 'Trisha Bhatia'),
-    (34, 'Manav Jain'),
-    (35, 'Ria Anand'),
-    (36, 'Aryan Yadav'),
-    (37, 'Kiara Chopra'),
-    (38, 'Nikhil Arora'),
-    (39, 'Shreya Banerjee'),
-    (40, 'Varun Shah'),
-    (41, 'Tanya Wadhwa'),
-    (42, 'Myra Kapoor'),
-  ];
-
-  static const List<({String name, String students, int total})> myClasses = [
-    (name: 'Class VIII-A', students: '42 Students', total: 42),
-    (name: 'Class VIII-B', students: '40 Students', total: 40),
-    (name: 'Class VII-A', students: '38 Students', total: 38),
-    (name: 'Class VII-B', students: '37 Students', total: 37),
-  ];
-
-  static const List<({String name, String students, int total})> allClasses = [
-    ...myClasses,
-    (name: 'Class VI-A', students: '36 Students', total: 36),
-    (name: 'Class VI-B', students: '35 Students', total: 35),
-    (name: 'Class IX-A', students: '44 Students', total: 44),
-    (name: 'Class IX-B', students: '41 Students', total: 41),
-  ];
-
-  static int totalFor(String klass) {
-    for (final c in allClasses) {
-      if (c.name == klass) return c.total;
-    }
-    return 42;
-  }
-
-  static int _classIndex(String klass) {
-    const order = [
-      'Class VIII-A',
-      'Class VIII-B',
-      'Class VII-A',
-      'Class VII-B',
-      'Class VI-A',
-      'Class VI-B',
-      'Class IX-A',
-      'Class IX-B',
-    ];
-    final i = order.indexOf(klass);
-    return i < 0 ? 0 : i;
-  }
-
-  /// Roster for any class: VIII-A uses the real roster; other classes
-  /// rotate the same name pool so every class has its own list.
-  static List<({int roll, String name, String attendance})> rosterFor(
-    String klass,
-  ) {
-    final seed = _classIndex(klass);
-    final total = totalFor(klass);
-    final start = (seed * 7) % students.length;
-    return List.generate(total, (i) {
-      final entry = students[(start + i) % students.length];
-      final attendance = 90 + ((entry.$1 * 13 + seed * 3) % 11);
-      return (roll: i + 1, name: entry.$2, attendance: '$attendance%');
-    });
-  }
-
-  /// Attendance summary for Mon, Nov 24, per class.
-  static const Map<
-    String,
-    ({String percent, String present, String absent, String leave})
-  >
-  attendanceByClass = {
-    'Class VIII-A': (percent: '96%', present: '40', absent: '1', leave: '1'),
-    'Class VIII-B': (percent: '95%', present: '38', absent: '1', leave: '1'),
-    'Class VII-A': (percent: '97%', present: '37', absent: '1', leave: '0'),
-    'Class VII-B': (percent: '94%', present: '35', absent: '2', leave: '0'),
-    'Class VI-A': (percent: '95%', present: '34', absent: '1', leave: '1'),
-    'Class VI-B': (percent: '93%', present: '33', absent: '1', leave: '1'),
-    'Class IX-A': (percent: '96%', present: '42', absent: '1', leave: '1'),
-    'Class IX-B': (percent: '95%', present: '39', absent: '1', leave: '1'),
-  };
-
-  /// 10-day attendance history per class. The first four rows after
-  /// today are what the Attendance screen shows; View All shows all ten.
-  static const Map<String, List<(String, String)>> historyByClass = {
-    'Class VIII-A': [
-      ('Nov 24 (Mon)', '96%'),
-      ('Nov 21 (Fri)', '98%'),
-      ('Nov 20 (Thu)', '96%'),
-      ('Nov 19 (Wed)', '96%'),
-      ('Nov 18 (Tue)', '94%'),
-      ('Nov 17 (Mon)', '95%'),
-      ('Nov 14 (Fri)', '97%'),
-      ('Nov 13 (Thu)', '93%'),
-      ('Nov 12 (Wed)', '96%'),
-      ('Nov 10 (Mon)', '95%'),
-    ],
-    'Class VIII-B': [
-      ('Nov 24 (Mon)', '95%'),
-      ('Nov 21 (Fri)', '97%'),
-      ('Nov 20 (Thu)', '95%'),
-      ('Nov 19 (Wed)', '96%'),
-      ('Nov 18 (Tue)', '93%'),
-      ('Nov 17 (Mon)', '94%'),
-      ('Nov 14 (Fri)', '96%'),
-      ('Nov 13 (Thu)', '92%'),
-      ('Nov 12 (Wed)', '95%'),
-      ('Nov 10 (Mon)', '94%'),
-    ],
-    'Class VII-A': [
-      ('Nov 24 (Mon)', '97%'),
-      ('Nov 21 (Fri)', '99%'),
-      ('Nov 20 (Thu)', '97%'),
-      ('Nov 19 (Wed)', '96%'),
-      ('Nov 18 (Tue)', '98%'),
-      ('Nov 17 (Mon)', '96%'),
-      ('Nov 14 (Fri)', '97%'),
-      ('Nov 13 (Thu)', '95%'),
-      ('Nov 12 (Wed)', '97%'),
-      ('Nov 10 (Mon)', '96%'),
-    ],
-    'Class VII-B': [
-      ('Nov 24 (Mon)', '94%'),
-      ('Nov 21 (Fri)', '95%'),
-      ('Nov 20 (Thu)', '94%'),
-      ('Nov 19 (Wed)', '93%'),
-      ('Nov 18 (Tue)', '95%'),
-      ('Nov 17 (Mon)', '94%'),
-      ('Nov 14 (Fri)', '93%'),
-      ('Nov 13 (Thu)', '92%'),
-      ('Nov 12 (Wed)', '94%'),
-      ('Nov 10 (Mon)', '93%'),
-    ],
-    'Class VI-A': [
-      ('Nov 24 (Mon)', '95%'),
-      ('Nov 21 (Fri)', '96%'),
-      ('Nov 20 (Thu)', '95%'),
-      ('Nov 19 (Wed)', '94%'),
-      ('Nov 18 (Tue)', '96%'),
-      ('Nov 17 (Mon)', '95%'),
-      ('Nov 14 (Fri)', '94%'),
-      ('Nov 13 (Thu)', '93%'),
-      ('Nov 12 (Wed)', '95%'),
-      ('Nov 10 (Mon)', '94%'),
-    ],
-    'Class VI-B': [
-      ('Nov 24 (Mon)', '93%'),
-      ('Nov 21 (Fri)', '94%'),
-      ('Nov 20 (Thu)', '93%'),
-      ('Nov 19 (Wed)', '92%'),
-      ('Nov 18 (Tue)', '94%'),
-      ('Nov 17 (Mon)', '93%'),
-      ('Nov 14 (Fri)', '92%'),
-      ('Nov 13 (Thu)', '91%'),
-      ('Nov 12 (Wed)', '93%'),
-      ('Nov 10 (Mon)', '92%'),
-    ],
-    'Class IX-A': [
-      ('Nov 24 (Mon)', '96%'),
-      ('Nov 21 (Fri)', '97%'),
-      ('Nov 20 (Thu)', '96%'),
-      ('Nov 19 (Wed)', '95%'),
-      ('Nov 18 (Tue)', '97%'),
-      ('Nov 17 (Mon)', '96%'),
-      ('Nov 14 (Fri)', '95%'),
-      ('Nov 13 (Thu)', '94%'),
-      ('Nov 12 (Wed)', '96%'),
-      ('Nov 10 (Mon)', '95%'),
-    ],
-    'Class IX-B': [
-      ('Nov 24 (Mon)', '95%'),
-      ('Nov 21 (Fri)', '96%'),
-      ('Nov 20 (Thu)', '95%'),
-      ('Nov 19 (Wed)', '94%'),
-      ('Nov 18 (Tue)', '96%'),
-      ('Nov 17 (Mon)', '95%'),
-      ('Nov 14 (Fri)', '94%'),
-      ('Nov 13 (Thu)', '93%'),
-      ('Nov 12 (Wed)', '95%'),
-      ('Nov 10 (Mon)', '94%'),
-    ],
-  };
-
-  /// Attendance summary for a class on a given day. The chip labels are
-  /// 'Mon, Nov 24' style; history rows are 'Nov 24 (Mon)' style.
-  static ({String percent, String present, String absent, String leave})
-  attendanceFor(String klass, String dateLabel) {
-    if (klass == 'Class VIII-A' && dateLabel == 'Mon, Nov 24') {
-      return (percent: '96%', present: '40', absent: '1', leave: '1');
-    }
-    final parts = dateLabel.split(', ');
-    final historyLabel = parts.length == 2
-        ? '${parts[1]} (${parts[0]})'
-        : dateLabel;
-    final rows = historyByClass[klass] ?? historyByClass['Class VIII-A']!;
-    final row = rows.firstWhere(
-      (r) => r.$1 == historyLabel,
-      orElse: () => rows.first,
-    );
-    final percent = int.parse(row.$2.replaceAll('%', ''));
-    final total = totalFor(klass);
-    final present = (total * percent / 100).round();
-    return (
-      percent: row.$2,
-      present: '$present',
-      absent: '${total - present}',
-      leave: '0',
-    );
-  }
-
-  /// Full week timetable, Mon 24 – Sat 29, same 5 slots each day.
-  static const List<
-    List<
-      ({
-        String time,
-        String subject,
-        String klass,
-        bool isBreak,
-        bool highlight,
-      })
-    >
-  >
-  weekTimetable = [
-    [
-      (
-        time: '08:30 – 09:15',
-        subject: 'Mathematics',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '09:15 – 10:00',
-        subject: 'Mathematics',
-        klass: 'VIII-B',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '10:00 – 10:20',
-        subject: 'Break',
-        klass: '',
-        isBreak: true,
-        highlight: false,
-      ),
-      (
-        time: '10:20 – 11:05',
-        subject: 'Mathematics',
-        klass: 'VII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '11:05 – 11:50',
-        subject: 'Class Meeting',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: true,
-      ),
-    ],
-    [
-      (
-        time: '08:30 – 09:15',
-        subject: 'Science',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '09:15 – 10:00',
-        subject: 'English',
-        klass: 'VIII-B',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '10:00 – 10:20',
-        subject: 'Break',
-        klass: '',
-        isBreak: true,
-        highlight: false,
-      ),
-      (
-        time: '10:20 – 11:05',
-        subject: 'Science',
-        klass: 'VII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '11:05 – 11:50',
-        subject: 'English',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-    ],
-    [
-      (
-        time: '08:30 – 09:15',
-        subject: 'English',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '09:15 – 10:00',
-        subject: 'Mathematics',
-        klass: 'VIII-B',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '10:00 – 10:20',
-        subject: 'Break',
-        klass: '',
-        isBreak: true,
-        highlight: false,
-      ),
-      (
-        time: '10:20 – 11:05',
-        subject: 'Social Science',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '11:05 – 11:50',
-        subject: 'Computer',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-    ],
-    [
-      (
-        time: '08:30 – 09:15',
-        subject: 'Mathematics',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '09:15 – 10:00',
-        subject: 'Science',
-        klass: 'VIII-B',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '10:00 – 10:20',
-        subject: 'Break',
-        klass: '',
-        isBreak: true,
-        highlight: false,
-      ),
-      (
-        time: '10:20 – 11:05',
-        subject: 'English',
-        klass: 'VII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '11:05 – 11:50',
-        subject: 'Art & Craft',
-        klass: 'VIII-B',
-        isBreak: false,
-        highlight: false,
-      ),
-    ],
-    [
-      (
-        time: '08:30 – 09:15',
-        subject: 'Social Science',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '09:15 – 10:00',
-        subject: 'Mathematics',
-        klass: 'VII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '10:00 – 10:20',
-        subject: 'Break',
-        klass: '',
-        isBreak: true,
-        highlight: false,
-      ),
-      (
-        time: '10:20 – 11:05',
-        subject: 'Science',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '11:05 – 11:50',
-        subject: 'Physical Education',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-    ],
-    [
-      (
-        time: '08:30 – 09:15',
-        subject: 'Mathematics',
-        klass: 'VIII-B',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '09:15 – 10:00',
-        subject: 'English',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '10:00 – 10:20',
-        subject: 'Break',
-        klass: '',
-        isBreak: true,
-        highlight: false,
-      ),
-      (
-        time: '10:20 – 11:05',
-        subject: 'Activity Period',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: false,
-      ),
-      (
-        time: '11:05 – 11:50',
-        subject: 'Class Meeting',
-        klass: 'VIII-A',
-        isBreak: false,
-        highlight: true,
-      ),
-    ],
-  ];
-
-  static IconData subjectIcon(String subject) {
-    switch (subject) {
-      case 'Mathematics':
-        return Icons.calculate_outlined;
-      case 'Science':
-        return Icons.science_outlined;
-      case 'English':
-        return Icons.menu_book_outlined;
-      case 'Social Science':
-        return Icons.public_outlined;
-      case 'Computer':
-        return Icons.computer_outlined;
-      case 'Art & Craft':
-        return Icons.palette_outlined;
-      case 'Physical Education':
-        return Icons.sports_soccer_outlined;
-      case 'Class Meeting':
-        return Icons.groups_outlined;
-      case 'Activity Period':
-        return Icons.emoji_events_outlined;
-      default:
-        return Icons.coffee_outlined;
-    }
-  }
-
-  /// Unit Test 1 Mathematics score for a roll number. Averages 82
-  /// across the 42 rolls, matching the Marks screen.
-  static int mathsScore(int roll) => 67 + (roll * 7) % 30;
-}
 
 /// The app's main screen: pick Teacher Portal or the Parent view.
 /// Either shell is pushed on top, so the system back button — and the
@@ -3622,6 +2797,20 @@ class TeacherHomeScreen extends StatelessWidget {
                   bg: AppColors.roseSoft,
                   label: 'Study Material',
                   onTap: () => onPush(const TeacherStudyMaterialScreen()),
+                ),
+                _QuickAction(
+                  icon: Icons.currency_rupee_outlined,
+                  color: AppColors.teal,
+                  bg: AppColors.tealSoft,
+                  label: 'Fee Collection',
+                  onTap: () => onPush(const FeeCollectionScreen()),
+                ),
+                _QuickAction(
+                  icon: Icons.photo_camera_outlined,
+                  color: AppColors.violet,
+                  bg: AppColors.violetSoft,
+                  label: 'Capture Photos',
+                  onTap: () => onPush(const CapturePhotosScreen()),
                 ),
               ],
             ),
@@ -5735,10 +4924,6 @@ class TeacherMoreScreen extends StatelessWidget {
 
   final PushPage onPush;
 
-  void _open(String title, String subtitle) {
-    onPush(SimpleDetailScreen(title: title, subtitle: subtitle));
-  }
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -5777,6 +4962,18 @@ class TeacherMoreScreen extends StatelessWidget {
             const SizedBox(height: 20),
             RowCard(
               leading: iconTile(
+                Icons.person_outline,
+                TeacherColors.brown,
+                TeacherColors.brownSoft,
+              ),
+              title: 'Profile',
+              subtitle: 'Ms. Sharma • Class Teacher, VIII-A',
+              onTap: () => onPush(
+                TeacherProfileScreen(onSignOut: signOutToLogin),
+              ),
+            ),
+            RowCard(
+              leading: iconTile(
                 Icons.note_alt_outlined,
                 AppColors.amber,
                 AppColors.amberSoft,
@@ -5803,8 +5000,7 @@ class TeacherMoreScreen extends StatelessWidget {
               ),
               title: 'Leave & Requests',
               subtitle: 'Apply for leave, view requests',
-              onTap: () =>
-                  _open('Leave & Requests', 'Apply for leave, view requests'),
+              onTap: () => onPush(const TeacherLeaveScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -5814,7 +5010,7 @@ class TeacherMoreScreen extends StatelessWidget {
               ),
               title: 'Calendar',
               subtitle: 'School calendar & events',
-              onTap: () => _open('Calendar', 'School calendar & events'),
+              onTap: () => onPush(const TeacherCalendarScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -5835,7 +5031,7 @@ class TeacherMoreScreen extends StatelessWidget {
               ),
               title: 'Settings',
               subtitle: 'App settings & preferences',
-              onTap: () => _open('Settings', 'App settings & preferences'),
+              onTap: () => onPush(const TeacherSettingsScreen()),
             ),
             RowCard(
               leading: iconTile(
@@ -6916,9 +6112,9 @@ class TeacherStudyMaterialScreen extends StatelessWidget {
                   subtitle: file.$2,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => SimpleDetailScreen(
+                      builder: (_) => TeacherFileDetailScreen(
                         title: file.$1,
-                        subtitle: 'Study material for Class VIII-A',
+                        subtitle: file.$2,
                       ),
                     ),
                   ),

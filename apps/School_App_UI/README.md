@@ -1,6 +1,7 @@
 # School_App_UI
 
-School app UI for Simpedu — 16 parent + 10 teacher screens.
+School app UI for Simpedu — the full Figma set: 20 parent + 11 teacher
+screens, all built and wired (see "Full Figma build" below).
 
 - `BASELINE.md` — Flutter baseline, verified 2026-11-22 (analyze 0 issues, tests 20/20), plus the redesign done in Simpedu_AppW.
 - `DESIGN_TOKENS.md` — design tokens, single source of truth (colours, type, shape, 31 frames at 390×844).
@@ -27,7 +28,7 @@ screen.
 Teacher side (same cream paper + card language, warm brown accent instead
 of sage): Teacher Portal home (Ms. Sharma, Class Teacher VIII-A,
 Greenwood Public School — 42 students, 3 classes, 7 pending tasks,
-2 messages, 8 quick actions, Today's Classes), Classes (VIII-A 42,
+2 messages, 10 quick actions, Today's Classes), Classes (VIII-A 42,
 VIII-B 40, VII-A 38, VII-B 37), Class VIII-A detail (Overview /
 Students / Attendance / Marks tabs, 42 total, 96% avg. attendance,
 Today's Activity), Timetable (Nov 24 – Nov 30, Mon 24 schedule),
@@ -81,9 +82,60 @@ roll 12, Aarav Sharma roll 4), 8 classes, per-class attendance, a
 - **Study Material:** files grouped by subject; tapping one opens
   its detail page.
 - **More:** Reports opens the class report; Lesson Plans and Study
-  Material open their screens; Leave & Requests and Calendar show
-  mock rows.
+  Material open their screens; Profile opens the teacher profile
+  (gradient hero, details, red Sign out back to Login); Leave &
+  Requests opens the leave screen (12-day balance, apply form, request
+  list); Calendar shows the November events; Settings has working
+  toggles. Fee collection and Capture photos are on the home quick
+  actions (10 total) as well.
 
 Verified: `flutter analyze` 0 issues, `flutter test` 39/39 green
 (11 parent + 26 teacher + 2 goldens), `flutter build web` succeeds.
-Live look on a real phone is still unverified. Not pushed to GitHub.
+Live look on a real phone is still unverified. Pushed to GitHub
+(remote main `d22e054`).
+
+## Full Figma build — 2026-12-02
+
+The whole 31-frame Figma set is now built and wired; no generic detail
+page or "not part of this UI sample" placeholder is left anywhere.
+`SimpleDetailScreen` has been deleted. Specs live in
+`docs/spec-parent.md` (1,077 lines) and `docs/spec-teacher.md`
+(635 lines); Figma governs copy and data, `~/workspace/work/Simpedu_AppW`
+was used only where Figma is silent. Shared tokens, row widgets and
+`TeacherData` moved out of `lib/main.dart` into `lib/shared.dart`;
+the new screens live in `lib/screens/`.
+
+- **Entry flow:** Splash (gradient, ~2 s) → Login (mock — any phone
+  number + password signs in; role picker Parent/Teacher; Forgot
+  password → Change password, 8+ characters, "Password updated") →
+  role selector. Sign out from the teacher profile returns to Login.
+- **Parent, new:** Homework (All/Due/Overdue/Done filters) + detail,
+  Results (trend 82%, +14.0 pts, 4-point chart) + Exam detail
+  (Half Yearly 493/600, 6 subjects), Notifications (5 cards, 2 unread,
+  mark-read) + notice detail (also used for Announcements rows),
+  Invoice detail (breakup, payment details), Fee Summary / Payment
+  History / Receipts / Fee Calendar, Help desk (tickets, detail with
+  replies, create ticket), Events / Transport / Library / Health /
+  Certificates / Leave Request / Gallery / Feedback, My Children /
+  Documents / App Settings (change password, help desk), Study
+  Material (+ file detail), Syllabus, Progress Report. The Fees Pay
+  button now opens a mock payment sheet (UPI/Card/Cash, demo only).
+- **Teacher, new:** Fee collection (summary tiles, Record payment on
+  Pending rows only), Capture photos (mock upload state machine —
+  no camera is used), Profile (gradient hero, initials avatar, Sign
+  out), Leave & Requests, Calendar (November events), Settings,
+  Study-material file detail.
+- **Notes:** persona is Riya Singh / Ms. Sharma throughout (Figma's
+  Aarav Sharma / Ms. Priya Nair were substituted per the specs).
+  Figma inconsistencies are preserved, not reconciled (P-06's due
+  ₹8,500 vs the paid REC-2026-1042 for the same Oct–Nov months;
+  P-12's ₹4,500 receipt vs the ₹8,500 fee). Fee Calendar's Dec–Jan
+  and Feb–Mar dues follow the 2-month ₹8,500 cycle — derived, not
+  from Figma. The trend card shows with all 3 exams (the "hidden
+  with one exam" threshold is still an open product call).
+
+Verified: `flutter analyze` 0 issues, `flutter test` 118/118 green
+(39 existing + 67 new screen tests + 12 wiring tests; 2 goldens
+regenerated and visually checked at 390×844), `flutter build web`
+succeeds. Live look on a real phone is still unverified. Not pushed
+to GitHub.

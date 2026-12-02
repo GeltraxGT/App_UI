@@ -3,14 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:school_app_ui/main.dart';
 
 /// Phone-sized test viewport (390x844 logical, 2x DPR), like the
-/// reference screenshots. The app opens on the role selector; this
-/// helper opens the Teacher Portal.
+/// reference screenshots. The app opens on the splash screen, which
+/// auto-advances to Login; this helper signs in (mock auth — any
+/// non-empty values work) and opens the Teacher Portal.
 Future<void> pumpTeacherApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(780, 1688);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(const SchoolApp());
+  // Splash auto-advances after ~2 s; pumpAndSettle alone does not advance
+  // the fake clock far enough for a bare Timer, so pump past it explicitly.
+  await tester.pump(const Duration(seconds: 3));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).at(0), '9876543210');
+  await tester.enterText(find.byType(TextField).at(1), 'password123');
+  await tester.tap(find.text('Sign in'));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Open Teacher Portal'));
   await tester.pumpAndSettle();
@@ -26,6 +34,16 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const SchoolApp());
+    // Splash auto-advances after ~2 s; pumpAndSettle alone does not
+    // advance the fake clock far enough for a bare Timer.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    // Splash auto-advances to the mock login; sign in to reach the
+    // role selector.
+    await tester.enterText(find.byType(TextField).at(0), '9876543210');
+    await tester.enterText(find.byType(TextField).at(1), 'password123');
+    await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
     expect(find.text('Choose your view'), findsOneWidget);

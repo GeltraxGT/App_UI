@@ -5,14 +5,23 @@ import 'package:school_app_ui/main.dart';
 /// Phone-sized test viewport (390x844 logical, 2x DPR), like the
 /// reference screenshots.
 ///
-/// The app opens on the role selector, so this helper opens the Parent
-/// view first; teacher tests use their own helper in teacher_test.dart.
+/// The app opens on the splash screen, which auto-advances to Login;
+/// this helper signs in (mock auth — any non-empty values work) and
+/// opens the Parent view. Teacher tests use their own helper in
+/// teacher_test.dart.
 Future<void> pumpSchoolApp(WidgetTester tester) async {
   tester.view.physicalSize = const Size(780, 1688);
   tester.view.devicePixelRatio = 2.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   await tester.pumpWidget(const SchoolApp());
+  // Splash auto-advances after ~2 s; pumpAndSettle alone does not advance
+  // the fake clock far enough for a bare Timer, so pump past it explicitly.
+  await tester.pump(const Duration(seconds: 3));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField).at(0), '9876543210');
+  await tester.enterText(find.byType(TextField).at(1), 'password123');
+  await tester.tap(find.text('Sign in'));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Open Parent view'));
   await tester.pumpAndSettle();
@@ -158,7 +167,7 @@ void main() {
     expect(find.text('Mrs. Singh'), findsOneWidget);
   });
 
-  testWidgets('Academics rows open their detail pages', (tester) async {
+  testWidgets('Academics rows open their real screens', (tester) async {
     await pumpSchoolApp(tester);
 
     await tester.tap(find.text('Grades'));
@@ -167,13 +176,13 @@ void main() {
 
     await tester.tap(find.text('Homework'));
     await tester.pumpAndSettle();
-    expect(find.text('Assignments from teachers'), findsWidgets);
+    expect(find.text('Algebra: Linear equations'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Syllabus'));
     await tester.pumpAndSettle();
-    expect(find.text('Subject-wise syllabus'), findsWidgets);
+    expect(find.text('Mathematics'), findsWidgets);
   });
 
   testWidgets('Messages open a chat thread', (tester) async {
@@ -192,7 +201,7 @@ void main() {
     expect(find.text('Maths Teacher'), findsOneWidget);
   });
 
-  testWidgets('More Services tiles open their detail pages',
+  testWidgets('More Services tiles open their real screens',
       (tester) async {
     await pumpSchoolApp(tester);
 
@@ -200,7 +209,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Events'));
     await tester.pumpAndSettle();
-    expect(find.text('School events & activities'), findsWidgets);
+    expect(find.text('Annual Day'), findsWidgets);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -208,22 +217,22 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Gallery'));
     await tester.pumpAndSettle();
-    expect(find.text('School photos & albums'), findsWidgets);
+    expect(find.text('Annual Day'), findsWidgets);
   });
 
-  testWidgets('Profile rows open their detail pages', (tester) async {
+  testWidgets('Profile rows open their real screens', (tester) async {
     await pumpSchoolApp(tester);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('My Children'));
     await tester.pumpAndSettle();
-    expect(find.text('Manage linked students'), findsWidgets);
+    expect(find.text('Aarav Sharma'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Documents'));
     await tester.pumpAndSettle();
-    expect(find.text('ID card, receipts, certificates'), findsWidgets);
+    expect(find.text('Bonafide certificate'), findsOneWidget);
   });
 }
