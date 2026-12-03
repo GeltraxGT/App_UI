@@ -51,9 +51,10 @@ class NetworkPhoto extends StatelessWidget {
       color: AppColors.imgGround,
       alignment: Alignment.center,
       child: Icon(
-        icon ?? Icons.image_outlined,
-        size: 28,
-        color: AppColors.muted.withValues(alpha: 0.6),
+        // Web `storeImage` fallback: image-off glyph, 24px, muted.
+        icon ?? Icons.broken_image_outlined,
+        size: 24,
+        color: AppColors.muted,
       ),
     );
   }

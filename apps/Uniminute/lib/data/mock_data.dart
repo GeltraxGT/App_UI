@@ -95,10 +95,8 @@ const List<Product> catalogueProducts = [
     price: 1799,
     mrp: 2199,
     store: 'Velora Store',
-    description:
-        'Washed denim jacket with a boxy fit and button front.',
-    imageUrl:
-        'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400',
+    description: 'Washed denim jacket with a boxy fit and button front.',
+    imageUrl: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=400',
     hasOptions: true,
   ),
   Product(
@@ -133,8 +131,7 @@ const List<Product> catalogueProducts = [
     price: 4499,
     store: 'TechnoWorld',
     description: 'Fitness tracking, heart rate, 7-day battery.',
-    imageUrl:
-        'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=400',
+    imageUrl: 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=400',
     hasOptions: true,
   ),
   Product(
@@ -146,8 +143,7 @@ const List<Product> catalogueProducts = [
     mrp: 79,
     store: 'Nature Fresh',
     description: 'Full-cream milk, pasteurised.',
-    imageUrl:
-        'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400',
+    imageUrl: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400',
   ),
   Product(
     id: 'p6',
@@ -248,10 +244,7 @@ const List<Product> foodDishes = [
 ];
 
 /// All mock products: the 8 catalogue products + the food dishes.
-const List<Product> allProducts = [
-  ...catalogueProducts,
-  ...foodDishes,
-];
+const List<Product> allProducts = [...catalogueProducts, ...foodDishes];
 
 /// "Around you" shelf: fresh picks with a real saving — the discounted
 /// catalogue products.
@@ -306,6 +299,12 @@ List<Product> productsInTab(String tab) {
   return allProducts.where((p) => p.tab == tab).toList();
 }
 
+/// Shops in [tab]: null or 'All' returns every shop.
+List<Shop> shopsInTab(String? tab) {
+  if (tab == null || tab == 'All') return shops;
+  return shops.where((s) => s.tab == tab).toList();
+}
+
 class Shop {
   const Shop({
     required this.id,
@@ -351,8 +350,7 @@ const List<Shop> shops = [
     name: 'FreshMart',
     tagline: 'Farm-fresh groceries daily',
     tab: 'Grocery',
-    imageUrl:
-        'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400',
+    imageUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=400',
   ),
   Shop(
     id: 'spice-kitchen',

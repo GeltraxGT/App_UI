@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/mock_data.dart';
 import '../theme.dart';
 import '../widgets/product_card.dart';
+import 'stores_screen.dart';
 
 /// Home — `GET /` (spec §1.1). All 10 sections top-to-bottom, phone-first.
 ///
@@ -111,16 +112,27 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  String get _searchHint => _hintIndex < 0
-      ? searchPlaceholder
-      : departmentHeadlines[_hintIndex];
+  /// Open the Stores list (push 2), scoped to the department tab
+  /// currently selected on Home — null (every store) on the All tab.
+  void _openStores() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StoresScreen(
+          tab: _selectedDept == 'All' ? null : _selectedDept,
+          onOpenTab: widget.onOpenTab,
+        ),
+      ),
+    );
+  }
+
+  String get _searchHint =>
+      _hintIndex < 0 ? searchPlaceholder : departmentHeadlines[_hintIndex];
 
   @override
   Widget build(BuildContext context) {
     final isAll = _selectedDept == 'All';
     final discoverProducts = productsInTab(_selectedDept);
-    final shown =
-        discoverProducts.take(_discoverShown).toList(growable: false);
+    final shown = discoverProducts.take(_discoverShown).toList(growable: false);
     final remaining = discoverProducts.length - shown.length;
     final discoverHeading = isAll
         ? 'Discover local favourites'
@@ -157,10 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _campaignDeck(),
               if (aroundYou.isNotEmpty) ...[
                 const SizedBox(height: 44),
-                _shelfHeading(
-                  'Around you',
-                  'Fresh picks with a real saving',
-                ),
+                _shelfHeading('Around you', 'Fresh picks with a real saving'),
                 const SizedBox(height: 20),
                 _productRail(aroundYou),
               ],
@@ -176,16 +185,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   'Stores near you',
                   'Local storefronts, one tap away',
                   seeAllLabel: 'See all',
+                  onSeeAll: _openStores,
+                  seeAllKey: const ValueKey('stores-see-all'),
                 ),
                 const SizedBox(height: 14),
                 _storeRail(shopsScoped),
               ],
               if (savedScoped.isNotEmpty) ...[
                 const SizedBox(height: 44),
-                _shelfHeading(
-                  'Saved for later',
-                  'Your shortlist is waiting',
-                ),
+                _shelfHeading('Saved for later', 'Your shortlist is waiting'),
                 const SizedBox(height: 20),
                 _productRail(savedScoped),
               ],
@@ -285,11 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 2),
           Row(
             children: [
-              const Icon(
-                Icons.location_pin,
-                size: 15,
-                color: AppColors.lime,
-              ),
+              const Icon(Icons.location_pin, size: 15, color: AppColors.lime),
               const SizedBox(width: 5),
               Expanded(
                 child: Text(
@@ -364,8 +368,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: 54,
                     height: 54,
                     decoration: BoxDecoration(
-                      color:
-                          selected ? AppColors.lime : AppColors.surface,
+                      color: selected ? AppColors.lime : AppColors.surface,
                       shape: BoxShape.circle,
                       boxShadow: selected
                           ? AppShadows.tactile
@@ -374,21 +377,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Icon(
                       dept.icon,
                       size: dept.name == 'All' ? 24 : 26,
-                      color: selected
-                          ? AppColors.forest
-                          : AppColors.strong,
+                      color: selected ? AppColors.forest : AppColors.strong,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     dept.name,
                     style: AppText.stripLabel.copyWith(
-                      fontWeight: selected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: selected
-                          ? AppColors.strong
-                          : AppColors.text,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                      color: selected ? AppColors.strong : AppColors.text,
                     ),
                     maxLines: 2,
                     textAlign: TextAlign.center,
@@ -431,8 +428,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icons.arrow_back,
                 semanticsLabel: 'Previous banner',
                 onPressed: () {
-                  final prev = (_campaignPage - 1 + campaigns.length) %
-                      campaigns.length;
+                  final prev =
+                      (_campaignPage - 1 + campaigns.length) % campaigns.length;
                   _campaignController.animateToPage(
                     prev,
                     duration: const Duration(milliseconds: 300),
@@ -479,6 +476,8 @@ class _HomeScreenState extends State<HomeScreen> {
     String title,
     String subtitle, {
     String? seeAllLabel,
+    VoidCallback? onSeeAll,
+    Key? seeAllKey,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -495,7 +494,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
         ),
-        if (seeAllLabel != null) _SeeAllLink(label: seeAllLabel),
+        if (seeAllLabel != null)
+          _SeeAllLink(key: seeAllKey, label: seeAllLabel, onTap: onSeeAll),
       ],
     );
   }
@@ -572,10 +572,7 @@ class _HomeScreenState extends State<HomeScreen> {
           itemBuilder: (context, index) {
             final category = categories[index];
             final first = firstProductInCategory(category);
-            return _CategoryTile(
-              category: category,
-              imageUrl: first?.imageUrl,
-            );
+            return _CategoryTile(category: category, imageUrl: first?.imageUrl);
           },
         ),
       ],
@@ -596,81 +593,86 @@ class _HomeScreenState extends State<HomeScreen> {
         separatorBuilder: (_, _) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
           final shop = stores[index];
-          return Container(
-            width: 260,
-            height: 116,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadii.small),
-              boxShadow: AppShadows.surface,
-            ),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadii.badge),
-                  child: SizedBox(
-                    width: 84,
-                    height: 84,
-                    child: NetworkPhoto(
-                      imageUrl: shop.imageUrl,
-                      icon: Icons.store_outlined,
-                      fit: BoxFit.contain,
+          return InkWell(
+            // Inert until push 3 (Store detail) — the web links each store
+            // card to /store/{name}, NOT to the Stores list.
+            borderRadius: BorderRadius.circular(AppRadii.small),
+            child: Container(
+              width: 260,
+              height: 116,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadii.small),
+                boxShadow: AppShadows.surface,
+              ),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadii.badge),
+                    child: SizedBox(
+                      width: 84,
+                      height: 84,
+                      child: NetworkPhoto(
+                        imageUrl: shop.imageUrl,
+                        icon: Icons.store_outlined,
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        shop.name,
-                        style: AppText.titleSmall.copyWith(fontSize: 16),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        shop.closed
-                            ? 'Closed today · back tomorrow'
-                            : shop.tagline,
-                        style: AppText.bodyMuted.copyWith(
-                          fontSize: 12.5,
-                          height: 15 / 12.5,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          shop.name,
+                          style: AppText.titleSmall.copyWith(fontSize: 16),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 6),
-                      const Row(
-                        children: [
-                          Icon(
-                            Icons.location_pin,
-                            size: 13,
-                            color: AppColors.strong,
+                        const SizedBox(height: 3),
+                        Text(
+                          shop.closed
+                              ? 'Closed today · back tomorrow'
+                              : shop.tagline,
+                          style: AppText.bodyMuted.copyWith(
+                            fontSize: 12.5,
+                            height: 15 / 12.5,
                           ),
-                          SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              'Local delivery',
-                              style: TextStyle(
-                                fontFamily: AppText.uiFont,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.strong,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 6),
+                        const Row(
+                          children: [
+                            Icon(
+                              Icons.location_pin,
+                              size: 13,
+                              color: AppColors.strong,
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                            SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'Local delivery',
+                                style: TextStyle(
+                                  fontFamily: AppText.uiFont,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.strong,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         },
@@ -704,8 +706,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // Empty scope — web `nothingHere`.
   Widget _nothingHere(String scope) {
-    final title =
-        scope.isEmpty ? 'No shops open yet' : 'Nothing in $scope yet';
+    final title = scope.isEmpty ? 'No shops open yet' : 'Nothing in $scope yet';
     final message = scope.isEmpty
         ? 'The first local store to open will appear here.'
         : 'Try another department, or open a store here yourself.';
@@ -727,11 +728,7 @@ class _HomeScreenState extends State<HomeScreen> {
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 7),
-          Text(
-            message,
-            style: AppText.bodyMuted,
-            textAlign: TextAlign.center,
-          ),
+          Text(message, style: AppText.bodyMuted, textAlign: TextAlign.center),
           const SizedBox(height: 20),
           SizedBox(
             height: 46,
@@ -963,14 +960,17 @@ class _CampaignBanner extends StatelessWidget {
 
 /// "See all" text link + arrow-right — web `sectionHeading`.
 class _SeeAllLink extends StatelessWidget {
-  const _SeeAllLink({required this.label});
+  const _SeeAllLink({super.key, required this.label, this.onTap});
 
   final String label;
+
+  /// Null leaves the link inert (the target screen is a later push).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () {},
+      onTap: onTap,
       borderRadius: BorderRadius.circular(24),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -987,11 +987,7 @@ class _SeeAllLink extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            const Icon(
-              Icons.arrow_forward,
-              size: 16,
-              color: AppColors.strong,
-            ),
+            const Icon(Icons.arrow_forward, size: 16, color: AppColors.strong),
           ],
         ),
       ),
