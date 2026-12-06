@@ -5,6 +5,7 @@ import '../theme.dart';
 import '../widgets/product_card.dart';
 import '../widgets/screen_header.dart';
 import 'home_screen.dart';
+import 'store_screen.dart';
 
 /// Stores list — `GET /stores` (also `?tab=<dept>`), spec §1.2.
 /// Web `stores.templ` governs: ScreenHeader "Stores near you" (or
@@ -15,8 +16,7 @@ import 'home_screen.dart';
 /// filtered to that department. [onOpenTab] fires for the bottom-nav
 /// tabs (Cart / Saved / Account), which are not built yet.
 ///
-/// Tapping a store row does nothing yet — the Store detail screen is
-/// push 3.
+/// Tapping a store row opens the Store detail screen (push 3).
 class StoresScreen extends StatelessWidget {
   const StoresScreen({super.key, this.tab, required this.onOpenTab});
 
@@ -96,13 +96,23 @@ class _StoreRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadii.featured),
-      ),
-      child: Row(
+    return InkWell(
+      // Web: each store row links to /store/{name} (push 3).
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => StoreScreen(shop: shop),
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(AppRadii.featured),
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadii.featured),
+        ),
+        child: Row(
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(AppRadii.small),
@@ -175,6 +185,7 @@ class _StoreRow extends StatelessWidget {
           const SizedBox(width: 8),
           const Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
         ],
+      ),
       ),
     );
   }

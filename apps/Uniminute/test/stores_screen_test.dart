@@ -105,7 +105,7 @@ void main() {
   });
 
   testWidgets(
-    'tapping a Home store card does not navigate yet (Store detail is push 3)',
+    'tapping a Home store card opens the Store detail screen (push 3)',
     (tester) async {
       await pumpHome(tester);
 
@@ -122,10 +122,11 @@ void main() {
       await tester.tap(find.text('Velora Store').first);
       await tester.pumpAndSettle();
 
-      // The web links store cards to /store/{name} (push 3), not to the
-      // Stores list — so the tap stays on Home.
-      expect(find.byKey(const ValueKey('screen-header-title')), findsNothing);
-      expect(find.text('Choose delivery location'), findsOneWidget);
+      // The web links store cards to /store/{name} — the Store screen
+      // shows the 38px serif store name and the "Products" heading.
+      expect(find.text('Velora Store'), findsWidgets);
+      expect(find.text('Products'), findsOneWidget);
+      expect(find.text('Choose delivery location'), findsNothing);
     },
   );
 

@@ -445,3 +445,384 @@ const List<Campaign> campaigns = [
 /// Search placeholder hints — INVENTED (no season hints in the seed;
 /// cycles the department headlines per spec §5).
 const String searchPlaceholder = 'Search products, shops and more';
+
+/// One menu section of a store — web `StoreSection`
+/// (`store_menu.go`): the menu heading + its dishes, in seed order.
+class MenuSection {
+  const MenuSection({required this.name, required this.items});
+
+  final String name;
+  final List<Product> items;
+}
+
+/// Full real menus — verbatim from `backend/seed_food.go` (names,
+/// sections and prices exactly as printed; half/full portions are
+/// separate lines, as the seed notes). Dishes have no seed photo and
+/// no seed description, so `imageUrl` is null and `description` is
+/// empty; the card shows the img-ground placeholder. The `foodDishes`
+/// above are the same dishes with short display descriptions for the
+/// Home rails.
+List<MenuSection> _buildMenu(
+  String storeId,
+  String storeName,
+  List<(String, List<(String, int)>)> raw,
+) {
+  final sections = <MenuSection>[];
+  var index = 0;
+  for (final (section, dishes) in raw) {
+    sections.add(
+      MenuSection(
+        name: section,
+        items: [
+          for (final (name, price) in dishes)
+            Product(
+              id: '$storeId-${index++}',
+              name: name,
+              category: section,
+              tab: 'Food',
+              price: price,
+              store: storeName,
+              description: '',
+            ),
+        ],
+      ),
+    );
+  }
+  return sections;
+}
+
+/// Pure Bites — 15 sections, 107 dishes (`pureBitesMenu()`).
+final List<MenuSection> pureBitesMenu = _buildMenu(
+  'pure-bites',
+  'Pure Bites',
+  [
+    ('Thalis', [
+      ('PB Special Thali', 129),
+      ('Normal Thali', 99),
+      ('Lacha Parantha Thali', 110),
+      ('Roti Sabzi Thali', 89),
+    ]),
+    ('Combos (Rice / Roti)', [
+      ('Chana Combo', 79),
+      ('Kadi Combo', 89),
+      ('Paneer Combo', 99),
+      ('Rajma Combo', 79),
+      ('Mix Veg Combo', 79),
+      ('Soya Champ Combo', 89),
+      ('Dal Makhani Combo', 99),
+    ]),
+    ('Breakfast', [
+      ('Chana Bhatura', 99),
+      ('Puri Bhaji / Chana Puri', 79),
+      ('Aloo Parantha', 39),
+      ('Gobhi Parantha', 39),
+      ('Mix Parantha', 55),
+      ('Paneer Parantha', 60),
+      ('Bread Pakora', 79),
+    ]),
+    ('Main Course', [
+      ('Dal Makhani (Half)', 99),
+      ('Dal Makhani (Full)', 135),
+      ('Mix Veg', 99),
+      ('White Chana', 99),
+      ('Rajma Masala', 110),
+      ('Dal Tadka', 99),
+      ('Jeera Aloo', 99),
+      ('Aloo Gobhi', 99),
+      ('Kadhai Paneer (Half)', 129),
+      ('Kadhai Paneer (Full)', 179),
+      ('Shahi Paneer (Half)', 129),
+      ('Shahi Paneer (Full)', 179),
+      ('Mutter Paneer (Half)', 129),
+      ('Mutter Paneer (Full)', 169),
+      ('Paneer Bhurji', 99),
+      ('Paneer Lababdar (Half)', 129),
+      ('Paneer Lababdar (Full)', 189),
+      ('Masala Mushroom', 159),
+      ('Mushroom Kadhai', 169),
+      ('Tawa Champ Gravy', 149),
+      ('Palak Paneer', 149),
+    ]),
+    ('Biryani', [
+      ('Veg Biryani', 119),
+      ('Hyderabadi Biryani', 139),
+      ('Paneer Biryani', 139),
+      ('Soya Champ Biryani', 129),
+    ]),
+    ('Burgers', [
+      ('Aloo Tikki Burger', 69),
+      ('Aloo Cheese Burger', 89),
+      ('Double Cheese Burger', 119),
+      ('Paneer Tikki Burger', 129),
+      ("PB's Special Burger", 129),
+    ]),
+    ('Sandwiches', [
+      ('Cheese Corn Sandwich', 99),
+      ('Spinach Corn Sandwich', 119),
+      ('Paneer Makhani Sandwich', 129),
+      ('Mac and Cheese Sandwich', 119),
+      ('Cheese Loaded Sandwich', 129),
+      ('Desi Aloo Sandwich', 99),
+      ("PB's Special Sandwich", 149),
+    ]),
+    ('Wraps', [
+      ('Aloo Tikki Wrap', 99),
+      ('Paneer Wrap', 119),
+      ('Mushroom Corn Wrap', 119),
+    ]),
+    ('French Fries', [
+      ('Salted Fries', 79),
+      ('Peri Peri Fries', 99),
+      ('Cheese Loaded Fries', 119),
+      ('Aloo Tikki Loaded Fries', 129),
+      ('Paneer Loaded Fries', 139),
+    ]),
+    ('Pasta', [
+      ('White Sauce Pasta', 129),
+      ('Red Sauce Pasta', 139),
+      ('Mix Sauce Pasta', 139),
+    ]),
+    ('Mojitos', [
+      ('Black Currant Mojito', 89),
+      ('Strawberry Mojito', 89),
+      ('Blueberry Mojito', 89),
+      ('Iced Tea (Lemon / Peach)', 89),
+      ('Mint Mojito', 89),
+      ('Watermelon Mojito', 89),
+      ('Passionfruit Mojito', 89),
+      ('Green Apple Mojito', 99),
+    ]),
+    ('Frappes', [
+      ('Hazelnut Frappe', 129),
+      ('Mocha Frappe', 139),
+      ('Caramel Frappe', 139),
+      ('Vanilla Frappe', 139),
+      ('Oreo Frappe', 129),
+      ('Biscoff Frappe', 139),
+    ]),
+    ('Shakes', [
+      ('Mango Shake', 79),
+      ('Vanilla Shake', 89),
+      ('Butterscotch Shake', 89),
+      ('Vanilla Banana Shake', 89),
+      ('Oreo Shake', 99),
+      ('KitKat Shake', 99),
+      ('Bourbon Shake', 99),
+      ('Nutella Shake', 139),
+      ('Biscoff Shake', 149),
+      ('Blackcurrant Shake', 99),
+      ('Strawberry Shake', 99),
+      ('Sweet Lassi', 89),
+    ]),
+    ('Hot Beverages', [
+      ('Hot Coffee', 49),
+      ('Kullad Tea', 39),
+      ('Regular Tea', 29),
+      ('Hot Chocolate', 119),
+      ('Herbal Tea', 99),
+      ('Green Tea', 69),
+    ]),
+    ('Extras', [
+      ('Roti', 8),
+      ('Butter Roti', 10),
+      ('Parantha', 20),
+      ('Lacha Parantha', 25),
+      ('Steam Rice', 69),
+      ('Green Salad', 69),
+      ('Mix Vegetable Raita', 89),
+      ('Extra Cheese', 19),
+      ('Extra Aloo Tikki', 39),
+    ]),
+  ],
+);
+
+/// Khana Khajana — 14 sections, 118 dishes (`khanaKhajanaMenu()`).
+final List<MenuSection> khanaKhajanaMenu = _buildMenu(
+  'khana-khajana',
+  'Khana Khajana',
+  [
+    ("Mehar's Special", [
+      ('Bun Samosa', 50),
+      ('Samosa Chaat (Single)', 50),
+      ('Samosa Chaat (Double)', 80),
+      ('Special Cholle Tikki Chaat', 100),
+      ('Royal Creamy Bhalla', 120),
+      ('Patty Kulcha (Maida)', 200),
+      ('Patty Kulcha (Atta)', 230),
+    ]),
+    ('Gol Gappe & Chaat', [
+      ('Pani Wale Gol Gappe (5 pcs)', 50),
+      ('Stuffed Gol Gappe (5 pcs)', 60),
+      ('Tikki Chaat', 80),
+      ('Bhalla Papdi Chaat', 120),
+      ('Shahi Papdi Chaat', 130),
+    ]),
+    ('All Day Breakfast', [
+      ('Jumbo Puri Chole', 100),
+      ('Chole Bhature', 120),
+      ('Amritsari Naan (Maida)', 120),
+      ('Amritsari Naan (Atta)', 140),
+      ('Onion Naan (Maida)', 130),
+      ('Onion Naan (Atta)', 140),
+      ('Mix Naan (Maida)', 150),
+      ('Mix Naan (Atta)', 170),
+      ('Gobi Naan (Maida)', 150),
+      ('Gobi Naan (Atta)', 170),
+      ('Paneer Naan (Maida)', 220),
+      ('Paneer Naan (Atta)', 250),
+      ('Cheese Kulcha (Maida)', 250),
+      ('Cheese Kulcha (Atta)', 270),
+    ]),
+    ('Chinese', [
+      ('Spring Roll', 80),
+      ('Veg Noodles', 180),
+      ('Honey Chilli Potatoes', 180),
+      ('Hakka Noodles', 190),
+      ('Chilli Garlic Noodles', 180),
+      ('Singapuri Noodles', 200),
+      ('Gravy Manchurian', 200),
+      ('Paneer Noodles', 220),
+      ('Dry Manchurian', 230),
+      ('Cheese Corn Rolls', 240),
+      ('Mushroom Duplex', 300),
+      ('Cheese Chilli', 300),
+      ('Crispy Corn', 150),
+      ('Paneer Fingers', 300),
+      ('Mushroom Chilli', 290),
+      ('Veg Fried Rice', 100),
+      ('Paneer Fried Rice', 150),
+    ]),
+    ('Dosa', [
+      ('Sambar Vada', 100),
+      ('Plain Paper Dosa', 120),
+      ('Onion Dosa', 120),
+      ('Masala Dosa', 150),
+      ('Butter Masala Dosa', 160),
+      ('Paneer Dosa', 180),
+      ('Butter Paneer Dosa', 200),
+    ]),
+    ('Sandwiches & Wraps', [
+      ('Brown Bread Sandwich', 40),
+      ('White Bread Sandwich', 30),
+      ('Grilled Veg Sandwich', 120),
+      ('Grilled Paneer Sandwich', 150),
+      ('Veg Wrap', 100),
+      ('Paneer Wrap', 130),
+    ]),
+    ('Momos & Soup', [
+      ('Steamed Veg Momos (10 pcs)', 120),
+      ('Fried Veg Momos (10 pcs)', 140),
+      ('Hot & Sour Soup', 130),
+      ('Veg Manchow Soup', 130),
+      ('Lemon Coriander Soup', 130),
+      ('Sweet Corn Soup', 130),
+    ]),
+    ('Rice Bowls (weekends)', [
+      ('Special Palak & Chana Bowl', 70),
+      ('Rajma & Chawal', 80),
+      ('Curry & Chawal', 90),
+    ]),
+    ('Pizza', [
+      ('Simple Cheese Pizza (Small)', 190),
+      ('Simple Cheese Pizza (Medium)', 240),
+      ('Simple Cheese Pizza (Large)', 350),
+      ('Corn & Capsicum Pizza (Small)', 200),
+      ('Corn & Capsicum Pizza (Medium)', 280),
+      ('Corn & Capsicum Pizza (Large)', 400),
+      ('Veg Pizza (Small)', 220),
+      ('Veg Pizza (Medium)', 300),
+      ('Veg Pizza (Large)', 440),
+      ('Veg Supreme Pizza (Small)', 250),
+      ('Veg Supreme Pizza (Medium)', 350),
+      ('Veg Supreme Pizza (Large)', 480),
+      ('Double Cheese Pizza (Small)', 250),
+      ('Double Cheese Pizza (Medium)', 350),
+      ('Double Cheese Pizza (Large)', 480),
+      ('Spicy Paneer Pizza (Small)', 250),
+      ('Spicy Paneer Pizza (Medium)', 360),
+      ('Spicy Paneer Pizza (Large)', 500),
+    ]),
+    ('Burgers', [
+      ('Aloo Tikki Burger', 60),
+      ('Aloo Tikki Burger Combo', 160),
+      ('Mix Veg Burger', 70),
+      ('Mix Veg Burger Combo', 170),
+      ('Jumbo Burger', 120),
+      ('Jumbo Burger Combo', 200),
+      ('Paneer Supreme Burger', 140),
+      ('Paneer Supreme Burger Combo', 220),
+      ('Extra Cheese Slice', 30),
+    ]),
+    ('Fries & Thali', [
+      ('Regular Fries', 80),
+      ('Peri Peri Fries', 100),
+      ('Special Veg Thali', 250),
+    ]),
+    ('Shakes', [
+      ('Vanilla Shake', 140),
+      ('Chocolate Shake', 140),
+      ('Strawberry Shake', 140),
+      ('Cold Coffee', 120),
+      ('Oreo Shake', 150),
+      ('KitKat Shake', 150),
+      ('Milk Badam Can', 150),
+      ('Butterscotch Shake', 170),
+      ('Pineapple Shake', 140),
+      ('Mango Shake', 140),
+    ]),
+    ('Mocktails & Lassi', [
+      ('Fresh Lime Soda', 60),
+      ('Garden Mint Mojito', 150),
+      ('Ocean Blue Lagoon', 150),
+      ('Go Green Apple', 150),
+      ('Salted Lassi', 70),
+      ('Sweet Lassi', 80),
+      ('Mango Lassi', 100),
+      ('Rose Lassi', 120),
+    ]),
+    ('Hot Beverages', [
+      ('Adrak Elaichi Tea', 60),
+      ('Gur Elaichi Tea', 70),
+      ('Masala Tea', 60),
+      ('Hot Coffee', 70),
+      ('French Vanilla Coffee', 120),
+    ]),
+  ],
+);
+
+/// Generated cover for the food stores (INVENTED — the seed carries no
+/// store image for Pure Bites or Khana Khajana). The 6 catalogue shops
+/// use their real seed Unsplash image as the cover, like the web
+/// (`storeImage(d.Store.ImageURL, 0)`).
+const String foodStoreCoverAsset = 'assets/images/store_cover_food.webp';
+
+/// Menu sections for [shop]: the food stores' real menus; the 6
+/// catalogue shops show their catalogue products grouped by category
+/// (web `GroupStoreProducts` groups by category). A shop with no
+/// products (FreshMart in the seed) returns an empty list and the
+/// screen shows "No products listed yet".
+List<MenuSection> menuSectionsFor(Shop shop) {
+  switch (shop.id) {
+    case 'pure-bites':
+      return pureBitesMenu;
+    case 'khana-khajana':
+      return khanaKhajanaMenu;
+  }
+  final sections = <MenuSection>[];
+  for (final p in catalogueProducts.where((p) => p.store == shop.name)) {
+    final index = sections.indexWhere((s) => s.name == p.category);
+    if (index == -1) {
+      sections.add(MenuSection(name: p.category, items: [p]));
+    } else {
+      sections[index].items.add(p);
+    }
+  }
+  return sections;
+}
+
+/// Total dishes across both food-store menus: 225 (107 Pure Bites +
+/// 118 Khana Khajana). The spec says 226 — the seed file's 226th
+/// `dish(` match is the `func dish` definition itself, not a dish.
+int get totalMenuDishes =>
+    pureBitesMenu.fold(0, (n, s) => n + s.items.length) +
+    khanaKhajanaMenu.fold(0, (n, s) => n + s.items.length);

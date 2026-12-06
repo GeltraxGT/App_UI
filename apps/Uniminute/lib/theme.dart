@@ -16,6 +16,10 @@ class AppColors {
   static const Color surface = Color(0xFFFFFDF8);
   static const Color forest = Color(0xFF143E32);
   static const Color lime = Color(0xFFC6EE63);
+
+  /// Pale lime — selected row in the store Menu sheet
+  /// (web app.css `.store-floating-menu nav a[aria-current="true"]`).
+  static const Color limePale = Color(0xFFE4F7B4);
   static const Color peach = Color(0xFFF58268);
   static const Color danger = Color(0xFFB93643);
   static const Color warning = Color(0xFF9A5B12);

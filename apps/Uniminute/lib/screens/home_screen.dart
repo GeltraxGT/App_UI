@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/mock_data.dart';
 import '../theme.dart';
 import '../widgets/product_card.dart';
+import 'store_screen.dart';
 import 'stores_screen.dart';
 
 /// Home — `GET /` (spec §1.1). All 10 sections top-to-bottom, phone-first.
@@ -594,8 +595,14 @@ class _HomeScreenState extends State<HomeScreen> {
         itemBuilder: (context, index) {
           final shop = stores[index];
           return InkWell(
-            // Inert until push 3 (Store detail) — the web links each store
-            // card to /store/{name}, NOT to the Stores list.
+            // Web: each store card links to /store/{name} (push 3).
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => StoreScreen(shop: shop),
+                ),
+              );
+            },
             borderRadius: BorderRadius.circular(AppRadii.small),
             child: Container(
               width: 260,

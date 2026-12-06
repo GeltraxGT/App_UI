@@ -59,7 +59,7 @@ Purpose: one storefront — browse its menu/products, search inside it.
 - Chips: "Local delivery" (truck icon), "Online or cash" (wallet icon).
 - Heading "Menu" (Food tab) or "Products" + "(N)".
 - In-shop search field: "Search in <store>". Typing filters the sections live.
-- Category links: "All items" + each section with count ("Thalis (4)").
+- Category links: "All items" + each section with count ("Thalis (4)") — desktop nav only (`hidden lg:flex`); on a phone the categories live ONLY in the Menu sheet. **Correction 2026-12-03 (comparison vs web `stores.templ`): an earlier draft of this spec listed category links as a phone screen element and the Flutter build showed them as an inline chip row — wrong; the web nav is hidden on phones and the sheet is the only phone category nav.**
 - One section per category: section title + product grid (2-col).
 - Empty search: "No matching items" / "Try a different item name or clear your search to browse this shop." / "Clear search" button.
 - Floating "Menu" button (phone only, bottom-right): opens a category sheet with "Close".
