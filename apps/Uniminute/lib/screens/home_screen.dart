@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../data/cart.dart';
 import '../data/mock_data.dart';
 import '../theme.dart';
 import '../widgets/product_card.dart';
+import 'collection_screen.dart';
+import 'product_screen.dart';
+import 'search_screen.dart';
 import 'store_screen.dart';
 import 'stores_screen.dart';
 
@@ -32,7 +36,6 @@ class _HomeScreenState extends State<HomeScreen> {
   final PageController _campaignController = PageController();
 
   String _selectedDept = 'All';
-  int _cartCount = 0;
   final Set<String> _savedIds = {...savedProductIds};
   int _campaignPage = 0;
   int _discoverShown = 12;
@@ -101,8 +104,13 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  void _addToCart() {
-    setState(() => _cartCount += 1);
+  void _openProduct(Product product, String heroTag) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ProductDetailScreen(product: product, heroTag: heroTag),
+      ),
+    );
   }
 
   void _scrollToTop() {
@@ -122,6 +130,20 @@ class _HomeScreenState extends State<HomeScreen> {
           tab: _selectedDept == 'All' ? null : _selectedDept,
           onOpenTab: widget.onOpenTab,
         ),
+      ),
+    );
+  }
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const SearchScreen()),
+    );
+  }
+
+  void _openCampaign(Campaign campaign) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CollectionScreen(tab: campaign.targetTab),
       ),
     );
   }
@@ -172,7 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 44),
                 _shelfHeading('Around you', 'Fresh picks with a real saving'),
                 const SizedBox(height: 20),
-                _productRail(aroundYou),
+                _productRail(aroundYou, 'home-rail'),
               ],
               if (isAll) ...[
                 for (final dept in homeDepartments) ...[
@@ -196,7 +218,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 44),
                 _shelfHeading('Saved for later', 'Your shortlist is waiting'),
                 const SizedBox(height: 20),
-                _productRail(savedScoped),
+                // Saved uses its own prefix: p3 appears in both the
+                // Around-you rail and this one, and Hero tags must be
+                // unique within a route subtree.
+                _productRail(savedScoped, 'home-saved'),
               ],
               const SizedBox(height: 44),
               if (discoverProducts.isEmpty)
@@ -229,12 +254,19 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: UniminuteBottomNav(
-        selected: 0,
-        cartCount: _cartCount,
-        onSelect: (index) {
-          if (index == 0) return;
-          widget.onOpenTab(const ['Home', 'Cart', 'Saved', 'Account'][index]);
+      bottomNavigationBar: ValueListenableBuilder<int>(
+        valueListenable: cartStore.count,
+        builder: (context, cartCount, _) {
+          return UniminuteBottomNav(
+            selected: 0,
+            cartCount: cartCount,
+            onSelect: (index) {
+              if (index == 0) return;
+              widget.onOpenTab(
+                const ['Home', 'Cart', 'Saved', 'Account'][index],
+              );
+            },
+          );
         },
       ),
     );
@@ -320,29 +352,33 @@ class _HomeScreenState extends State<HomeScreen> {
   // in strong. Web `searchLaunch`: rounded-featured (18px), px-4
   // py-3.5, search 21px, arrow-up-right 18px.
   Widget _searchLaunch() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadii.featured),
-        boxShadow: AppShadows.raised,
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.search, size: 21, color: AppColors.strong),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              _searchHint,
-              style: AppText.searchLaunch,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+    return InkWell(
+      onTap: _openSearch,
+      borderRadius: BorderRadius.circular(AppRadii.featured),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadii.featured),
+          boxShadow: AppShadows.raised,
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.search, size: 21, color: AppColors.strong),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                _searchHint,
+                style: AppText.searchLaunch,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          const Icon(Icons.arrow_outward, size: 18, color: AppColors.strong),
-        ],
+            const SizedBox(width: 12),
+            const Icon(Icons.arrow_outward, size: 18, color: AppColors.strong),
+          ],
+        ),
       ),
     );
   }
@@ -416,7 +452,11 @@ class _HomeScreenState extends State<HomeScreen> {
               _startCampaignTimer();
             },
             itemBuilder: (context, index) {
-              return _CampaignBanner(campaign: campaigns[index]);
+              final campaign = campaigns[index];
+              return GestureDetector(
+                onTap: () => _openCampaign(campaign),
+                child: _CampaignBanner(campaign: campaign),
+              );
             },
           ),
         ),
@@ -528,7 +568,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _productRail(List<Product> products) {
+  Widget _productRail(List<Product> products, String tagPrefix) {
     return SizedBox(
       height: 306,
       child: ListView.separated(
@@ -542,7 +582,9 @@ class _HomeScreenState extends State<HomeScreen> {
             width: 166,
             isSaved: _savedIds.contains(product.id),
             onToggleSaved: () => _toggleSaved(product.id),
-            onAdd: _addToCart,
+            onAdd: () => cartStore.add(product),
+            onTap: () => _openProduct(product, '$tagPrefix-${product.id}'),
+            heroTag: '$tagPrefix-${product.id}',
           );
         },
       ),
@@ -705,7 +747,9 @@ class _HomeScreenState extends State<HomeScreen> {
           product: product,
           isSaved: _savedIds.contains(product.id),
           onToggleSaved: () => _toggleSaved(product.id),
-          onAdd: _addToCart,
+          onAdd: () => cartStore.add(product),
+          onTap: () => _openProduct(product, 'home-grid-${product.id}'),
+          heroTag: 'home-grid-${product.id}',
         );
       },
     );

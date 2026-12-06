@@ -6,6 +6,7 @@ import '../data/mock_data.dart';
 import '../theme.dart';
 import '../widgets/product_card.dart';
 import '../widgets/screen_header.dart';
+import 'product_screen.dart';
 
 /// Store detail — `GET /store/{name}`, spec §1.3. Web `stores.templ`
 /// `StorePage`/`storeBody` governs: back disc, 160px cover (24px
@@ -563,8 +564,23 @@ class _StoreScreenState extends State<StoreScreen> {
                               childAspectRatio: 1 / 2,
                             ),
                             itemCount: section.items.length,
-                            itemBuilder: (context, index) =>
-                                ProductCard(product: section.items[index]),
+                            itemBuilder: (context, index) {
+                              final product = section.items[index];
+                              return ProductCard(
+                                product: product,
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => ProductDetailScreen(
+                                        product: product,
+                                        heroTag: 'store-${product.id}',
+                                      ),
+                                    ),
+                                  );
+                                },
+                                heroTag: 'store-${product.id}',
+                              );
+                            },
                           ),
                         ],
                       ),

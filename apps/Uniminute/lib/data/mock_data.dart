@@ -132,7 +132,6 @@ const List<Product> catalogueProducts = [
     store: 'TechnoWorld',
     description: 'Fitness tracking, heart rate, 7-day battery.',
     imageUrl: 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=400',
-    hasOptions: true,
   ),
   Product(
     id: 'p5',
@@ -179,13 +178,13 @@ const List<Product> catalogueProducts = [
     description: 'Long-wear matte finish, eight shades.',
     imageUrl:
         'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=400',
-    hasOptions: true,
   ),
 ];
 
 /// A few real dishes from `backend/seed_food.go` so the food rails are
 /// not empty. No seed photos exist for dishes — imageUrl is null and the
-/// card shows the img-ground placeholder.
+/// card shows the img-ground placeholder. The short display descriptions
+/// are (INVENTED) — the seed carries no dish descriptions.
 const List<Product> foodDishes = [
   Product(
     id: 'f1',
@@ -401,6 +400,7 @@ class Campaign {
     required this.action,
     required this.actionForeground,
     required this.imageAsset,
+    this.targetTab,
   });
 
   final String tag;
@@ -411,6 +411,11 @@ class Campaign {
   final Color action;
   final Color actionForeground;
   final String imageAsset;
+
+  /// Department tab the banner opens (null = whole shop).
+  /// INVENTED target mapping — the repo has no seed campaigns (spec §5);
+  /// campaign 2's CTA "Shop groceries" implies the Grocery tab.
+  final String? targetTab;
 }
 
 /// INVENTED campaigns — the repo has no seed campaigns (spec §5).
@@ -439,6 +444,7 @@ const List<Campaign> campaigns = [
     action: Color(0xFFF7B7D2),
     actionForeground: Color(0xFF5B1D3D),
     imageAsset: 'assets/images/campaign_berry.webp',
+    targetTab: 'Grocery',
   ),
 ];
 

@@ -84,6 +84,8 @@ class ProductCard extends StatefulWidget {
     this.isSaved = false,
     this.onToggleSaved,
     this.onAdd,
+    this.onTap,
+    this.heroTag,
   });
 
   final Product product;
@@ -91,6 +93,14 @@ class ProductCard extends StatefulWidget {
   final bool isSaved;
   final VoidCallback? onToggleSaved;
   final VoidCallback? onAdd;
+
+  /// Tap on the card body (not the heart / quick-add) — opens the
+  /// Product detail screen (push 4).
+  final VoidCallback? onTap;
+
+  /// Hero tag for the card image; the image is wrapped in a
+  /// Hero(tag: heroTag) ONLY when this is non-null.
+  final String? heroTag;
 
   @override
   State<ProductCard> createState() => _ProductCardState();
@@ -134,10 +144,7 @@ class _ProductCardState extends State<ProductCard> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                NetworkPhoto(
-                  imageUrl: product.imageUrl,
-                  icon: Icons.restaurant_outlined,
-                ),
+                _cardImage(product),
                 Positioned(
                   top: 4,
                   right: 4,
@@ -300,8 +307,21 @@ class _ProductCardState extends State<ProductCard> {
     );
 
     if (widget.width != null) {
-      return SizedBox(width: widget.width, child: card);
+      return SizedBox(
+        width: widget.width,
+        child: GestureDetector(onTap: widget.onTap, child: card),
+      );
     }
-    return card;
+    return GestureDetector(onTap: widget.onTap, child: card);
+  }
+
+  /// Card image, wrapped in a Hero only when a heroTag was passed.
+  Widget _cardImage(Product product) {
+    final photo = NetworkPhoto(
+      imageUrl: product.imageUrl,
+      icon: Icons.restaurant_outlined,
+    );
+    if (widget.heroTag == null) return photo;
+    return Hero(tag: widget.heroTag!, child: photo);
   }
 }
