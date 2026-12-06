@@ -832,3 +832,66 @@ List<MenuSection> menuSectionsFor(Shop shop) {
 int get totalMenuDishes =>
     pureBitesMenu.fold(0, (n, s) => n + s.items.length) +
     khanaKhajanaMenu.fold(0, (n, s) => n + s.items.length);
+
+/// Delivery charge — (INVENTED — spec §5 suggests ₹25; the amount is
+/// DB-driven (`checkout_charges`) and no seed value exists in the repo).
+const int deliveryCharge = 25;
+
+/// One delivery address (spec §1.11 / §5).
+class Address {
+  const Address({
+    required this.label,
+    required this.name,
+    required this.line,
+    required this.city,
+    required this.pincode,
+    required this.phone,
+    this.isDefault = false,
+  });
+
+  /// 'Home' / 'Office' / 'Other'.
+  final String label;
+  final String name;
+
+  /// 'Hostel B, Room 214, Lovely Professional University'.
+  final String line;
+  final String city;
+  final String pincode;
+  final String phone;
+  final bool isDefault;
+
+  /// 'Line, City Pincode' — the cart's "Deliver to" card line.
+  String get summary => '$line, $city $pincode';
+}
+
+/// Mock addresses — (INVENTED, spec §5: "Home · Hostel B, Room 214,
+/// Lovely Professional University, Phagwara 144411" + one Office
+/// address; one default). Name/phone are the mock user's (INVENTED).
+const List<Address> mockAddresses = [
+  Address(
+    label: 'Home',
+    name: 'Aarav Sharma',
+    line: 'Hostel B, Room 214, Lovely Professional University',
+    city: 'Phagwara',
+    pincode: '144411',
+    phone: '+91 98765 43210',
+    isDefault: true,
+  ),
+  Address(
+    label: 'Office',
+    name: 'Aarav Sharma',
+    line: 'Block C, Innovation Centre, Lovely Professional University',
+    city: 'Phagwara',
+    pincode: '144411',
+    phone: '+91 98765 43210',
+  ),
+];
+
+/// The default mock address (the first `isDefault` entry, else the
+/// first address, else null when there are none).
+Address? get defaultMockAddress {
+  for (final address in mockAddresses) {
+    if (address.isDefault) return address;
+  }
+  return mockAddresses.isEmpty ? null : mockAddresses.first;
+}

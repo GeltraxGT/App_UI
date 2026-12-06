@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'screens/cart_screen.dart';
 import 'screens/home_screen.dart';
 import 'theme.dart';
 
@@ -19,6 +20,14 @@ class UniminuteApp extends StatelessWidget {
       home: Builder(
         builder: (context) => HomeScreen(
           onOpenTab: (tab) {
+            if (tab == 'Cart') {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const CartScreen(),
+                ),
+              );
+              return;
+            }
             Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => ComingSoonScreen(tab: tab),

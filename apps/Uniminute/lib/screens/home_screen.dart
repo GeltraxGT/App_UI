@@ -1131,6 +1131,82 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
+/// Cart count badge (peach, 16px, 11px medium text — web
+/// `bottomnav.templ`). Scale bounce 1.0 → 1.25 → 1.0 over 250ms
+/// (125ms out + 125ms back) on every count change, so each add
+/// pops the badge. Skipped entirely when
+/// [MediaQuery.accessibleNavigation] is set (reduced motion).
+class _CartBadge extends StatefulWidget {
+  const _CartBadge({required this.count});
+
+  final int count;
+
+  @override
+  State<_CartBadge> createState() => _CartBadgeState();
+}
+
+class _CartBadgeState extends State<_CartBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 125),
+    );
+    _scale = Tween<double>(begin: 1.0, end: 1.25).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
+    );
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) _controller.reverse();
+    });
+  }
+
+  @override
+  void didUpdateWidget(_CartBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.count != oldWidget.count &&
+        widget.count > 0 &&
+        !MediaQuery.of(context).accessibleNavigation) {
+      _controller.forward(from: 0.0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+        decoration: const BoxDecoration(
+          color: AppColors.peach,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          '${widget.count}',
+          style: const TextStyle(
+            fontFamily: AppText.uiFont,
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: AppColors.text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ShowMoreButton extends StatelessWidget {
   const _ShowMoreButton({required this.label, required this.onPressed});
 
@@ -1242,29 +1318,7 @@ class UniminuteBottomNav extends StatelessWidget {
                             Positioned(
                               right: 0,
                               top: -4,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                decoration: const BoxDecoration(
-                                  color: AppColors.peach,
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  '$cartCount',
-                                  style: const TextStyle(
-                                    fontFamily: AppText.uiFont,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColors.text,
-                                  ),
-                                ),
-                              ),
+                              child: _CartBadge(count: cartCount),
                             ),
                         ],
                       ),

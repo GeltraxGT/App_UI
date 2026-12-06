@@ -213,7 +213,7 @@ void main() {
     expect(find.text('Choose delivery location'), findsOneWidget);
   });
 
-  testWidgets('bottom nav is present; Cart opens the coming-soon screen',
+  testWidgets('bottom nav is present; Cart opens the Cart screen',
       (tester) async {
     await pumpHome(tester);
 
@@ -224,7 +224,7 @@ void main() {
 
     await tester.tap(find.text('Cart'));
     await tester.pumpAndSettle();
-    expect(find.text('Cart arrives in the next push'), findsOneWidget);
+    expect(find.text('My Cart'), findsOneWidget);
   });
 
   testWidgets('quick-add bumps the cart badge', (tester) async {

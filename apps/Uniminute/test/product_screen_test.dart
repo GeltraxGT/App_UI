@@ -318,13 +318,13 @@ void main() {
     expect(find.byKey(const ValueKey('store-menu-heading')), findsOneWidget);
   });
 
-  testWidgets('Buy Now adds and goes to Cart placeholder', (tester) async {
+  testWidgets('Buy Now adds and goes to Cart screen', (tester) async {
     await pumpProduct(tester, _product('p3'));
 
     await tester.tap(find.text('Buy Now'));
     await tester.pumpAndSettle();
     expect(cartStore.count.value, 1);
-    expect(find.text('Cart arrives in the next push'), findsOneWidget);
+    expect(find.text('My Cart'), findsOneWidget);
   });
 
   testWidgets('out of stock shows the availability line', (tester) async {

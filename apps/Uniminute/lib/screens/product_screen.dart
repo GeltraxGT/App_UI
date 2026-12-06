@@ -9,6 +9,7 @@ import '../main.dart';
 import '../theme.dart';
 import '../widgets/press_scale.dart';
 import '../widgets/product_card.dart';
+import 'cart_screen.dart';
 import 'search_screen.dart';
 import 'store_screen.dart';
 
@@ -356,8 +357,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (_missingOption != null || _closed || _outOfStock) return;
     cartStore.add(_product, qty: _qty, options: Map.of(_picks));
     _added = true;
-    // TODO: wire to CartScreen after screen 7.
-    _openComingSoon('Cart');
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const CartScreen()),
+    );
   }
 
   /// Minus at qty 1 is a red bin: tapping it returns to the
@@ -534,8 +536,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       width: 44,
                       height: 44,
                       child: IconButton(
-                        // TODO: wire to CartScreen after screen 7.
-                        onPressed: () => _openComingSoon('Cart'),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CartScreen(),
+                            ),
+                          );
+                        },
                         icon: const Icon(
                           Icons.shopping_cart_outlined,
                           size: 20,
